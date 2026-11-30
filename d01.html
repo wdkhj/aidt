@@ -643,19 +643,28 @@
             <!-- Part B: 나의 약속을 그림으로 그리기 (캔버스) -->
             <div class="bg-amber-50 rounded-3xl p-4 border-2 border-amber-200 mb-5">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                    <h3 class="text-lg sm:text-xl text-amber-900 flex items-center gap-2">
-                        <span>🎨</span> 2. 나의 약속을 그림으로 그려보아요!
-                    </h3>
+                    <div class="flex items-center gap-2">
+                        <h3 class="text-lg sm:text-xl text-amber-900 flex items-center gap-2">
+                            <span>🎨</span> 2. 나의 약속을 그림으로 그려보아요!
+                        </h3>
+                        <!-- 현재 선택된 색깔 한눈에 보기 배지 -->
+                        <div class="flex items-center gap-1.5 bg-white px-3 py-1 rounded-full border-2 border-amber-300 shadow-sm">
+                            <span id="current-color-dot" class="w-4 h-4 rounded-full bg-slate-800 border border-gray-300 inline-block"></span>
+                            <span id="current-color-label" class="text-sm text-amber-900 font-bold">검정색 붓</span>
+                        </div>
+                    </div>
                     <!-- 색상 및 도구 팔레트 -->
-                    <div class="flex flex-wrap items-center gap-1.5">
-                        <button onclick="setBrushColor('#1E293B')" class="w-8 h-8 rounded-full bg-slate-800 border-2 border-white shadow ring-2 ring-amber-400 color-btn" aria-label="검정색"></button>
-                        <button onclick="setBrushColor('#EF4444')" class="w-8 h-8 rounded-full bg-red-500 border-2 border-white shadow color-btn" aria-label="빨간색"></button>
-                        <button onclick="setBrushColor('#F59E0B')" class="w-8 h-8 rounded-full bg-amber-500 border-2 border-white shadow color-btn" aria-label="주황색"></button>
-                        <button onclick="setBrushColor('#10B981')" class="w-8 h-8 rounded-full bg-emerald-500 border-2 border-white shadow color-btn" aria-label="초록색"></button>
-                        <button onclick="setBrushColor('#3B82F6')" class="w-8 h-8 rounded-full bg-blue-500 border-2 border-white shadow color-btn" aria-label="파란색"></button>
-                        <button onclick="setBrushColor('#EC4899')" class="w-8 h-8 rounded-full bg-pink-500 border-2 border-white shadow color-btn" aria-label="분홍색"></button>
-                        <button onclick="setBrushColor('#FFFFFF', true)" class="px-2.5 py-1 rounded-xl bg-white border-2 border-gray-300 text-sm text-gray-700">🧽 지우개</button>
-                        <button onclick="clearCanvas()" class="px-2.5 py-1 rounded-xl bg-rose-100 border-2 border-rose-300 text-sm text-rose-700">🗑️ 다 지우기</button>
+                    <div id="color-palette" class="flex flex-wrap items-center gap-2 py-1">
+                        <button onclick="setBrushColor(this, '#1E293B', '검정색 붓')" data-selected="true" class="color-btn w-9 h-9 rounded-full bg-slate-800 border-2 border-white shadow-md flex items-center justify-center text-white text-base font-bold transition-all scale-125 ring-4 ring-amber-400" aria-label="검정색">✔</button>
+                        <button onclick="setBrushColor(this, '#EF4444', '빨간색 붓')" class="color-btn w-9 h-9 rounded-full bg-red-500 border-2 border-white shadow-md flex items-center justify-center text-white text-base font-bold transition-all opacity-80 hover:opacity-100" aria-label="빨간색"></button>
+                        <button onclick="setBrushColor(this, '#F97316', '주황색 붓')" class="color-btn w-9 h-9 rounded-full bg-orange-500 border-2 border-white shadow-md flex items-center justify-center text-white text-base font-bold transition-all opacity-80 hover:opacity-100" aria-label="주황색"></button>
+                        <button onclick="setBrushColor(this, '#FACC15', '노란색 붓')" class="color-btn w-9 h-9 rounded-full bg-yellow-400 border-2 border-white shadow-md flex items-center justify-center text-amber-950 text-base font-bold transition-all opacity-80 hover:opacity-100" aria-label="노란색"></button>
+                        <button onclick="setBrushColor(this, '#10B981', '초록색 붓')" class="color-btn w-9 h-9 rounded-full bg-emerald-500 border-2 border-white shadow-md flex items-center justify-center text-white text-base font-bold transition-all opacity-80 hover:opacity-100" aria-label="초록색"></button>
+                        <button onclick="setBrushColor(this, '#3B82F6', '파란색 붓')" class="color-btn w-9 h-9 rounded-full bg-blue-500 border-2 border-white shadow-md flex items-center justify-center text-white text-base font-bold transition-all opacity-80 hover:opacity-100" aria-label="파란색"></button>
+                        <button onclick="setBrushColor(this, '#A855F7', '보라색 붓')" class="color-btn w-9 h-9 rounded-full bg-purple-500 border-2 border-white shadow-md flex items-center justify-center text-white text-base font-bold transition-all opacity-80 hover:opacity-100" aria-label="보라색"></button>
+                        <button onclick="setBrushColor(this, '#EC4899', '분홍색 붓')" class="color-btn w-9 h-9 rounded-full bg-pink-500 border-2 border-white shadow-md flex items-center justify-center text-white text-base font-bold transition-all opacity-80 hover:opacity-100" aria-label="분홍색"></button>
+                        <button id="eraser-btn" onclick="setBrushColor(this, '#FFFFFF', '지우개', true)" class="tool-btn px-3 py-1.5 rounded-2xl bg-white border-2 border-gray-300 text-sm sm:text-base text-gray-700 font-bold transition-all shadow-sm">🧽 지우개</button>
+                        <button onclick="clearCanvas()" class="px-3 py-1.5 rounded-2xl bg-rose-100 hover:bg-rose-200 border-2 border-rose-300 text-sm sm:text-base text-rose-700 font-bold shadow-sm">🗑️ 다 지우기</button>
                     </div>
                 </div>
                 <div class="w-full h-56 sm:h-64 rounded-2xl border-4 border-amber-300 overflow-hidden bg-white relative">
@@ -667,30 +676,27 @@
             <div class="bg-rose-50 rounded-3xl p-4 border-2 border-rose-200 mb-5">
                 <div class="flex items-center justify-between mb-2">
                     <h3 class="text-lg sm:text-xl text-rose-900">❓ 3. 정보 기기를 사용할 때 왜 올바른 자세가 중요한가요?</h3>
-                    <button onclick="speakText('정보 기기를 사용할 때 왜 올바른 자세가 중요한가요? 보기 버튼을 눌러 빈칸을 채워보세요!')" class="bg-rose-100 px-3 py-1 rounded-xl text-sm text-rose-800 border border-rose-300">🔊 듣기</button>
+                    <button onclick="speakText('정보 기기를 사용할 때 왜 올바른 자세가 중요한가요? 보기를 보고 빈칸에 건강하게, 바르게를 직접 글자로 입력해 보세요!')" class="bg-rose-100 px-3 py-1 rounded-xl text-sm text-rose-800 border border-rose-300">🔊 듣기</button>
                 </div>
                 
                 <div class="bg-white p-4 rounded-2xl border-2 border-rose-200 text-center text-xl sm:text-2xl leading-relaxed mb-3">
                     "우리 몸을 
-                    <button onclick="clearBlank(1)" id="blank-1" class="inline-block min-w-[110px] px-3 py-1 mx-1 rounded-xl border-b-4 border-rose-400 bg-rose-50 text-rose-600 align-middle">
-                        ( ? )
-                    </button>, 
-                    <button onclick="clearBlank(2)" id="blank-2" class="inline-block min-w-[110px] px-3 py-1 mx-1 rounded-xl border-b-4 border-rose-400 bg-rose-50 text-rose-600 align-middle">
-                        ( ? )
-                    </button> 
+                    <input type="text" id="blank-1" oninput="handleBlankInput(1)" placeholder="직접 입력" maxlength="6" class="inline-block w-32 sm:w-36 px-2 py-1 mx-1 rounded-xl border-2 border-b-4 border-rose-400 bg-rose-50 text-rose-700 text-center font-bold focus:outline-none focus:border-rose-600 align-middle">, 
+                    <input type="text" id="blank-2" oninput="handleBlankInput(2)" placeholder="직접 입력" maxlength="6" class="inline-block w-32 sm:w-36 px-2 py-1 mx-1 rounded-xl border-2 border-b-4 border-rose-400 bg-rose-50 text-rose-700 text-center font-bold focus:outline-none focus:border-rose-600 align-middle"> 
                     지켜주기 때문입니다."
                 </div>
 
-                <!-- 보기 버튼 -->
+                <!-- 보기 안내 (클릭 시 입력도 가능) -->
                 <div class="flex flex-wrap items-center justify-center gap-3">
                     <span class="bg-rose-500 text-white px-3 py-1 rounded-full text-base">보기</span>
-                    <button onclick="fillBlank('건강하게')" id="word-btn-1" class="btn-kid bg-white hover:bg-rose-100 border-2 border-rose-300 px-5 py-2 rounded-2xl text-xl text-gray-800">
+                    <button type="button" onclick="fillBlank('건강하게')" class="btn-kid bg-white hover:bg-rose-100 border-2 border-rose-300 px-4 py-1.5 rounded-2xl text-xl text-gray-800">
                         건강하게
                     </button>
-                    <button onclick="fillBlank('바르게')" id="word-btn-2" class="btn-kid bg-white hover:bg-rose-100 border-2 border-rose-300 px-5 py-2 rounded-2xl text-xl text-gray-800">
+                    <button type="button" onclick="fillBlank('바르게')" class="btn-kid bg-white hover:bg-rose-100 border-2 border-rose-300 px-4 py-1.5 rounded-2xl text-xl text-gray-800">
                         바르게
                     </button>
                 </div>
+                <p class="text-center text-sm text-gray-500 mt-2">✏️ 빈칸을 눌러 키보드로 직접 글자를 입력해 보세요!</p>
             </div>
 
             <!-- 이름 입력 & 상장 받기 버튼 -->
@@ -1198,8 +1204,8 @@
             const btn = document.getElementById(`promise-btn-${idx}`);
 
             if (promiseChecked[idx]) {
-                chk.textContent = '✔️';
-                chk.className = 'w-8 h-8 rounded-xl border-2 border-purple-500 flex items-center justify-center text-xl bg-purple-100';
+                chk.textContent = '✔';
+                chk.className = 'w-8 h-8 rounded-xl border-2 border-purple-500 bg-purple-500 text-white flex items-center justify-center text-xl';
                 btn.className = 'promise-item text-left p-3 rounded-2xl bg-purple-100 border-2 border-purple-400 flex items-center gap-3 transition';
             } else {
                 chk.textContent = '';
@@ -1208,7 +1214,7 @@
             }
         }
 
-        // 캔버스 그림판 설정
+        // 그림판 캔버스 설정
         const canvas = document.getElementById('drawing-canvas');
         const ctx = canvas.getContext('2d');
         let isDrawing = false;
@@ -1216,24 +1222,56 @@
         let brushSize = 5;
 
         function resizeCanvas() {
-            const rect = canvas.parentElement.getBoundingClientRect();
-            if (rect.width === 0 || rect.height === 0) return;
-            // 기존 그림 보존
-            const tempImg = canvas.toDataURL();
-            canvas.width = rect.width;
-            canvas.height = rect.height;
+            const parent = canvas.parentElement;
+            if (!parent || parent.clientWidth === 0) return;
+            const tempImg = canvas.width > 0 ? canvas.toDataURL() : null;
+            canvas.width = parent.clientWidth;
+            canvas.height = parent.clientHeight;
             ctx.fillStyle = '#FFFFFF';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-            const img = new Image();
-            img.onload = () => ctx.drawImage(img, 0, 0);
-            img.src = tempImg;
+            if (tempImg) {
+                const img = new Image();
+                img.onload = () => ctx.drawImage(img, 0, 0);
+                img.src = tempImg;
+            }
         }
 
-        function setBrushColor(color, isEraser = false) {
+        function setBrushColor(btnEl, color, labelText, isEraser = false) {
             playSound('click');
             brushColor = color;
-            brushSize = isEraser ? 18 : 5;
+            brushSize = isEraser ? 20 : 5;
+
+            // 모든 색상 버튼 초기화
+            document.querySelectorAll('.color-btn').forEach(btn => {
+                btn.classList.remove('scale-125', 'ring-4', 'ring-amber-400', 'opacity-100');
+                btn.classList.add('opacity-80');
+                btn.textContent = '';
+                btn.removeAttribute('data-selected');
+            });
+
+            // 지우개 버튼 초기화
+            const eraserBtn = document.getElementById('eraser-btn');
+            eraserBtn.classList.remove('scale-110', 'ring-4', 'ring-amber-400', 'bg-amber-100', 'border-amber-500', 'text-amber-900');
+            eraserBtn.classList.add('bg-white', 'border-gray-300', 'text-gray-700');
+
+            // 현재 선택된 버튼 강조 표시
+            if (isEraser) {
+                eraserBtn.classList.remove('bg-white', 'border-gray-300', 'text-gray-700');
+                eraserBtn.classList.add('scale-110', 'ring-4', 'ring-amber-400', 'bg-amber-100', 'border-amber-500', 'text-amber-900');
+            } else if (btnEl) {
+                btnEl.classList.remove('opacity-80');
+                btnEl.classList.add('scale-125', 'ring-4', 'ring-amber-400', 'opacity-100');
+                btnEl.textContent = '✔';
+                btnEl.setAttribute('data-selected', 'true');
+            }
+
+            // 상단 현재 선택 색깔 배지 업데이트
+            const dot = document.getElementById('current-color-dot');
+            const label = document.getElementById('current-color-label');
+            if (dot && label) {
+                dot.style.backgroundColor = color;
+                label.textContent = labelText;
+            }
         }
 
         function clearCanvas() {
@@ -1273,7 +1311,6 @@
 
         function endDraw() {
             isDrawing = false;
-            ctx.closePath();
         }
 
         canvas.addEventListener('mousedown', startDraw);
@@ -1281,54 +1318,78 @@
         window.addEventListener('mouseup', endDraw);
         canvas.addEventListener('touchstart', startDraw, { passive: false });
         canvas.addEventListener('touchmove', moveDraw, { passive: false });
-        canvas.addEventListener('touchend', endDraw);
-        window.addEventListener('resize', resizeCanvas);
+        window.addEventListener('touchend', endDraw);
+        window.addEventListener('resize', () => {
+            if (currentStep === 5) resizeCanvas();
+        });
 
-        // 빈칸 채우기 마무리 퀴즈 (교과서 91쪽)
-        let blank1Val = '';
-        let blank2Val = '';
+        // 빈칸 채우기 마무리 퀴즈 (교과서 91쪽 - 직접 글자 입력 및 보기 클릭 지원)
+        let blankQuizSolved = false;
 
-        function fillBlank(word) {
-            playSound('click');
-            if (!blank1Val) {
-                blank1Val = word;
-                const b1 = document.getElementById('blank-1');
-                b1.textContent = word;
-                b1.className = 'inline-block min-w-[110px] px-3 py-1 mx-1 rounded-xl border-b-4 border-emerald-500 bg-emerald-100 text-emerald-800 font-bold align-middle pop-in';
-            } else if (!blank2Val) {
-                blank2Val = word;
-                const b2 = document.getElementById('blank-2');
-                b2.textContent = word;
-                b2.className = 'inline-block min-w-[110px] px-3 py-1 mx-1 rounded-xl border-b-4 border-emerald-500 bg-emerald-100 text-emerald-800 font-bold align-middle pop-in';
-            }
-
-            if (blank1Val && blank2Val) {
-                playSound('correct');
-                speakText(`우리 몸을 ${blank1Val}, ${blank2Val} 지켜주기 때문입니다. 정답이에요!`);
+        function styleBlankInput(inputEl, isCorrect) {
+            if (isCorrect) {
+                inputEl.className = 'inline-block w-32 sm:w-36 px-2 py-1 mx-1 rounded-xl border-2 border-b-4 border-emerald-500 bg-emerald-100 text-emerald-800 text-center font-bold focus:outline-none align-middle';
+            } else {
+                inputEl.className = 'inline-block w-32 sm:w-36 px-2 py-1 mx-1 rounded-xl border-2 border-b-4 border-rose-400 bg-rose-50 text-rose-700 text-center font-bold focus:outline-none focus:border-rose-600 align-middle';
             }
         }
 
-        function clearBlank(num) {
-            playSound('click');
-            if (num === 1) {
-                blank1Val = '';
-                const b1 = document.getElementById('blank-1');
-                b1.textContent = '( ? )';
-                b1.className = 'inline-block min-w-[110px] px-3 py-1 mx-1 rounded-xl border-b-4 border-rose-400 bg-rose-50 text-rose-600 align-middle';
+        function checkBlankAnswers(triggerVoice = true) {
+            const b1 = document.getElementById('blank-1');
+            const b2 = document.getElementById('blank-2');
+            const v1 = b1.value.trim();
+            const v2 = b2.value.trim();
+
+            const validWords = ['건강하게', '바르게'];
+            const isB1Valid = validWords.includes(v1);
+            const isB2Valid = validWords.includes(v2);
+
+            styleBlankInput(b1, isB1Valid);
+            styleBlankInput(b2, isB2Valid);
+
+            // 두 빈칸에 '건강하게'와 '바르게'가 모두 알맞게 들어갔는지 확인
+            if (isB1Valid && isB2Valid && v1 !== v2) {
+                if (!blankQuizSolved) {
+                    blankQuizSolved = true;
+                    playSound('correct');
+                    if (triggerVoice) {
+                        speakText(`우리 몸을 ${v1}, ${v2} 지켜주기 때문입니다. 참 잘했어요!`);
+                    }
+                }
             } else {
-                blank2Val = '';
-                const b2 = document.getElementById('blank-2');
-                b2.textContent = '( ? )';
-                b2.className = 'inline-block min-w-[110px] px-3 py-1 mx-1 rounded-xl border-b-4 border-rose-400 bg-rose-50 text-rose-600 align-middle';
+                blankQuizSolved = false;
             }
+        }
+
+        function handleBlankInput(num) {
+            checkBlankAnswers(true);
+        }
+
+        function fillBlank(word) {
+            playSound('click');
+            const b1 = document.getElementById('blank-1');
+            const b2 = document.getElementById('blank-2');
+
+            if (b1.value.trim() === '' || (b1.value.trim() !== '건강하게' && b1.value.trim() !== '바르게')) {
+                b1.value = word;
+            } else if (b2.value.trim() === '' || (b2.value.trim() !== '건강하게' && b2.value.trim() !== '바르게')) {
+                b2.value = word;
+            } else {
+                b1.value = word;
+            }
+            checkBlankAnswers(true);
         }
 
         /* -------------------- 8. 상장 발급 & 폭죽 애니메이션 -------------------- */
         function openCertificate() {
-            if (!blank1Val || !blank2Val) {
+            const v1 = document.getElementById('blank-1').value.trim();
+            const v2 = document.getElementById('blank-2').value.trim();
+            const validWords = ['건강하게', '바르게'];
+
+            if (!validWords.includes(v1) || !validWords.includes(v2) || v1 === v2) {
                 playSound('wrong');
-                showToast('먼저 아래 빈칸(건강하게, 바르게)을 채워주세요!');
-                speakText('먼저 빈칸 채우기 문제를 완성해 주세요!');
+                showToast('빈칸에 "건강하게", "바르게"를 알맞게 입력해 주세요!');
+                speakText('빈칸에 건강하게, 바르게를 알맞게 입력해 주세요!');
                 return;
             }
 
