@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>컴퓨터 입출력장치 탐험대</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Pretendard 스타일의 Noto Sans KR & 둥근 포인트용 Jua -->
+    <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <!-- Tone.js (효과음 생성용) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background: linear-gradient(135deg, #fff1f2 0%, #fefce8 35%, #ecfdf5 70%, #eff6ff 100%);
+            user-select: none;
+        }
+        .font-jua {
+            font-family: 'Jua', sans-serif;
+        }
+        /* 귀여운 도트 패턴 배경 */
+        .bg-tech-grid {
+            background-image: radial-gradient(#f472b633 1.5px, transparent 1.5px), radial-gradient(#38bdf833 1.5px, transparent 1.5px);
+            background-size: 28px 28px;
+            background-position: 0 0, 14px 14px;
+        }
+        /* 통통 튀는 입체(3D 버블) 카드 & 버튼 효과 */
+        .pop-card {
+            box-shadow: 0 6px 0 rgba(148, 163, 184, 0.25);
+        }
+        .pop-btn {
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.15);
+            transition: all 0.15s ease;
+        }
+        .pop-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.15);
+        }
+        /* 드래그 중일 때 스타일 */
+        .dragging {
+            opacity: 0.5;
+            transform: scale(0.92) rotate(-3deg);
+        }
+        /* 드롭 존 하이라이트 */
+        .drag-over {
+            background-color: #fef08a !important;
+            border-color: #f59e0b !important;
+            box-shadow: 0 0 0 5px rgba(245, 158, 11, 0.25) !important;
+            transform: scale(1.01);
+        }
+        /* 오답 흔들림 애니메이션 */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
+        .animate-shake {
+            animation: shake 0.3s ease-in-out;
+        }
+        /* 정답 통통 튀는 애니메이션 */
+        @keyframes bounceShort {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-bounce-short {
+            animation: bounceShort 0.35s ease-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-tech-grid flex flex-col items-center p-3 sm:p-6 text-slate-800">
+
+    <!-- 상단 헤더 (컬러풀 & 큐트 모던 스타일) -->
+    <header class="w-full max-w-5xl bg-white/95 backdrop-blur-md rounded-[2rem] pop-card p-4 sm:px-6 mb-5 border-2 border-sky-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div class="flex items-center gap-3.5">
+            <div class="w-13 h-13 p-2.5 rounded-2xl bg-gradient-to-tr from-pink-500 via-amber-400 to-sky-400 text-white flex items-center justify-center shadow-md shrink-0 transform -rotate-3">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                    <rect x="2" y="3" width="20" height="14" rx="3"></rect>
+                    <path d="M8 21h8M12 17v4"></path>
+                    <circle cx="9" cy="10" r="1" fill="currentColor"></circle>
+                    <circle cx="15" cy="10" r="1" fill="currentColor"></circle>
+                </svg>
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <h1 class="text-xl sm:text-2xl font-jua bg-gradient-to-r from-indigo-600 via-pink-500 to-amber-500 bg-clip-text text-transparent tracking-tight">
+                        컴퓨터 입출력장치 탐험대
+                    </h1>
+                    <span class="hidden sm:inline-block text-xs font-jua bg-amber-100 text-amber-700 border border-amber-300 px-2.5 py-0.5 rounded-full">
+                        ✨ 초등 SW 놀이
+                    </span>
+                </div>
+                <p class="text-xs text-slate-500 font-bold mt-0.5">마우스로 쏙쏙 끌어다 놓고, 키보드로 이름을 톡톡 쳐봐요!</p>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5">
+            <!-- 학생 이름 입력 -->
+            <div class="flex items-center bg-pink-50/80 px-3 py-1.5 rounded-2xl border-2 border-pink-200 focus-within:border-pink-400 focus-within:bg-white transition">
+                <label for="student-name" class="text-xs font-jua text-pink-500 mr-1.5">🎀 이름</label>
+                <input type="text" id="student-name" placeholder="김하늘" 
+                       class="w-16 sm:w-20 bg-transparent text-sm font-bold text-slate-800 focus:outline-none">
+            </div>
+
+            <!-- 점수판 -->
+            <div class="bg-gradient-to-r from-amber-100 to-yellow-100 text-amber-800 font-jua text-base sm:text-lg px-4 py-1.5 rounded-2xl border-2 border-amber-300 flex items-center gap-1.5 shadow-sm">
+                <span>⭐</span>
+                <span>성공 <span id="score-display" class="text-pink-600 text-xl">0</span> / <span id="total-display">8</span></span>
+            </div>
+
+            <!-- 초기화 버튼 -->
+            <button onclick="resetGame()" class="pop-btn bg-sky-500 hover:bg-sky-600 text-white font-jua text-sm px-3.5 py-2 rounded-2xl flex items-center gap-1.5">
+                <span>🔄 처음부터</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- 페이지 전환 컬러풀 세그먼트 탭 -->
+    <nav class="w-full max-w-5xl bg-white/80 backdrop-blur-sm p-2 rounded-[1.75rem] grid grid-cols-3 gap-2 mb-5 border-2 border-indigo-100 shadow-sm">
+        <button id="page-tab-learn" onclick="switchPage('learn')" 
+                class="bg-gradient-to-r from-indigo-500 to-sky-500 text-white font-jua text-sm sm:text-lg py-2.5 px-2 sm:px-4 rounded-2xl shadow-md transition-all flex items-center justify-center gap-1.5">
+            <span>📖 1. 개념알기</span>
+        </button>
+        <button id="page-tab-play" onclick="switchPage('play')" 
+                class="text-slate-600 hover:bg-pink-50 hover:text-pink-600 font-jua text-sm sm:text-lg py-2.5 px-2 sm:px-4 rounded-2xl transition-all flex items-center justify-center gap-1.5">
+            <span>🎮 2. 입력·출력 구분하기</span>
+        </button>
+        <button id="page-tab-process" onclick="switchPage('process')" 
+                class="text-slate-600 hover:bg-amber-50 hover:text-amber-600 font-jua text-sm sm:text-lg py-2.5 px-2 sm:px-4 rounded-2xl transition-all flex items-center justify-center gap-1.5">
+            <span>🔄 3. 입력·처리·출력 과정</span>
+        </button>
+    </nav>
+
+    <!-- [페이지 1] 개념 설명 영역 -->
+    <section id="page-learn" class="w-full max-w-5xl flex-grow flex flex-col gap-5">
+        <div class="bg-white/95 rounded-[2rem] pop-card p-6 md:p-8 border-2 border-indigo-100">
+            <div class="text-center mb-7">
+                <span class="inline-block text-xs font-jua tracking-wider text-pink-600 bg-pink-100 border border-pink-200 px-3.5 py-1 rounded-full mb-2">
+                    🎈 기초 개념 쏙쏙!
+                </span>
+                <h2 class="text-2xl sm:text-3xl font-jua text-slate-800">
+                    컴퓨터와 대화하는 두 가지 방법
+                </h2>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- 입력장치 설명 카드 (민트 & 에메랄드 컬러풀 카드) -->
+                <div class="bg-gradient-to-br from-emerald-50 via-teal-50/60 to-white rounded-[1.75rem] p-6 border-2 border-emerald-300 shadow-sm hover:-translate-y-1 transition-transform flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center gap-4 mb-4">
+                            <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 text-white flex items-center justify-center shrink-0 shadow-md shadow-emerald-200">
+                                <!-- 칸 안에 딱 맞는 깔끔한 단일 입력 아이콘 -->
+                                <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <span class="text-xs font-jua bg-emerald-200/80 text-emerald-800 px-2.5 py-0.5 rounded-full">INPUT · 들어가다</span>
+                                <h3 class="text-2xl font-jua text-emerald-800 mt-1">입력장치</h3>
+                            </div>
+                        </div>
+                        <p class="text-base text-slate-700 leading-relaxed font-medium">
+                            사람이 컴퓨터에게 <strong class="text-emerald-600 bg-emerald-100/70 px-1.5 py-0.5 rounded-lg">명령이나 정보를 넣어주는 장치</strong>예요.<br>
+                            우리가 컴퓨터에 글자를 쓰거나 그림을 그리게 시킬 때 사용해요.
+                        </p>
+                    </div>
+                    <div class="mt-5 pt-3 border-t-2 border-dashed border-emerald-200 flex items-center justify-between text-xs font-jua text-emerald-700">
+                        <span>방향: 사람 ➔ 컴퓨터</span>
+                        <span class="bg-emerald-500 text-white px-2.5 py-0.5 rounded-full">쏙! 들어가요</span>
+                    </div>
+                </div>
+
+                <!-- 출력장치 설명 카드 (퍼플 & 핑크 컬러풀 카드) -->
+                <div class="bg-gradient-to-br from-purple-50 via-pink-50/60 to-white rounded-[1.75rem] p-6 border-2 border-purple-300 shadow-sm hover:-translate-y-1 transition-transform flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center gap-4 mb-4">
+                            <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-purple-500 to-pink-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-purple-200">
+                                <!-- 칸 안에 딱 맞는 깔끔한 단일 출력 아이콘 -->
+                                <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <span class="text-xs font-jua bg-purple-200/80 text-purple-800 px-2.5 py-0.5 rounded-full">OUTPUT · 나오다</span>
+                                <h3 class="text-2xl font-jua text-purple-800 mt-1">출력장치</h3>
+                            </div>
+                        </div>
+                        <p class="text-base text-slate-700 leading-relaxed font-medium">
+                            컴퓨터가 일한 결과를 사람에게 <strong class="text-purple-600 bg-purple-100/70 px-1.5 py-0.5 rounded-lg">보여주거나 들려주는 장치</strong>예요.<br>
+                            화면으로 그림을 보거나 소리를 들을 때 사용해요.
+                        </p>
+                    </div>
+                    <div class="mt-5 pt-3 border-t-2 border-dashed border-purple-200 flex items-center justify-between text-xs font-jua text-purple-700">
+                        <span>방향: 컴퓨터 ➔ 사람</span>
+                        <span class="bg-purple-500 text-white px-2.5 py-0.5 rounded-full">짠! 나와요</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 드래그앤드롭 방법 안내 및 체험 이동 버튼 -->
+            <div class="mt-6 bg-gradient-to-r from-amber-50 via-yellow-50 to-orange-50 rounded-[1.5rem] p-4 sm:p-5 border-2 border-amber-200 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-12 h-12 rounded-2xl bg-amber-400 text-white flex items-center justify-center shrink-0 shadow-sm text-2xl">
+                        🖱️
+                    </div>
+                    <p class="text-sm text-slate-700 leading-relaxed">
+                        <strong class="text-amber-800 font-jua text-base">드래그앤드롭(Drag & Drop)이 뭐예요?</strong><br>
+                        마우스 왼쪽 버튼을 꾹 누른 채로 <strong class="text-pink-600">끌어서(드래그)</strong> 원하는 상자 위에서 버튼을 <strong class="text-indigo-600">놓는(드롭)</strong> 동작이에요!
+                    </p>
+                </div>
+                <button onclick="switchPage('play')" class="pop-btn w-full sm:w-auto shrink-0 bg-gradient-to-r from-pink-500 to-orange-400 hover:from-pink-600 hover:to-orange-500 text-white font-jua text-lg px-6 py-3 rounded-2xl flex items-center justify-center gap-2">
+                    <span>🎮 입력·출력 구분하기 출발!</span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- [페이지 2] 메인 활동 체험 영역 (초기에는 숨김 처리) -->
+    <main id="page-play" class="hidden w-full max-w-5xl flex-grow flex-col gap-5">
+        
+        <!-- 1단계: 대기 중인 장치 카드 바구니 -->
+        <section class="bg-white/95 rounded-[2rem] pop-card p-4 sm:p-5 border-2 border-sky-200">
+            <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+                <div class="flex items-center gap-2.5">
+                    <span class="text-2xl">🧺</span>
+                    <h2 class="text-lg sm:text-xl font-jua text-slate-800">장치 바구니</h2>
+                    <span class="text-xs bg-amber-100 text-amber-800 border border-amber-300 px-3 py-1 rounded-full font-bold">
+                        카드를 <b>드래그앤드롭</b>하여 아래 알맞은 상자에 넣으세요!
+                    </span>
+                </div>
+                <button onclick="switchPage('learn')" class="text-xs bg-indigo-100 hover:bg-indigo-200 text-indigo-700 border border-indigo-200 px-3 py-1.5 rounded-xl font-jua transition">
+                    📖 개념알기 다시 보기
+                </button>
+            </div>
+
+            <!-- 카드들이 배치되는 그리드 -->
+            <div id="device-pool" class="grid grid-cols-4 sm:grid-cols-8 gap-2.5 min-h-[108px] p-3 bg-gradient-to-r from-sky-50/80 via-indigo-50/60 to-pink-50/80 rounded-2xl border-2 border-dashed border-sky-300">
+                <!-- 자바스크립트로 카드 생성됨 -->
+            </div>
+        </section>
+
+        <!-- 2단계: 입력장치 / 출력장치 드롭 영역 -->
+        <section class="grid grid-cols-1 md:grid-cols-2 gap-5 flex-grow">
+            
+            <!-- 입력장치 드롭 상자 -->
+            <div id="input-zone" data-type="input" 
+                 class="drop-zone bg-white/95 rounded-[2rem] pop-card p-5 border-2 border-emerald-300 flex flex-col transition-all duration-200">
+                <div class="flex items-center justify-between mb-3 pb-3 border-b-2 border-emerald-100">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 text-white flex items-center justify-center shadow-sm">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="font-jua text-xl text-emerald-800">입력장치 상자</h3>
+                            <p class="text-xs text-emerald-600 font-medium">명령을 넣어주는 장치를 드래그앤드롭!</p>
+                        </div>
+                    </div>
+                    <span id="badge-input" class="font-jua text-base bg-emerald-500 text-white px-3.5 py-1 rounded-full shadow-sm">0 / 4</span>
+                </div>
+                <div id="input-list" class="flex-grow flex flex-col gap-2.5 min-h-[230px] p-2.5 rounded-2xl bg-emerald-50/60 border-2 border-dashed border-emerald-200">
+                    <!-- 드롭된 카드가 여기에 들어감 -->
+                </div>
+            </div>
+
+            <!-- 출력장치 드롭 상자 -->
+            <div id="output-zone" data-type="output" 
+                 class="drop-zone bg-white/95 rounded-[2rem] pop-card p-5 border-2 border-purple-300 flex flex-col transition-all duration-200">
+                <div class="flex items-center justify-between mb-3 pb-3 border-b-2 border-purple-100">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-purple-500 to-pink-500 text-white flex items-center justify-center shadow-sm">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="font-jua text-xl text-purple-800">출력장치 상자</h3>
+                            <p class="text-xs text-purple-600 font-medium">결과를 보여주는 장치를 드래그앤드롭!</p>
+                        </div>
+                    </div>
+                    <span id="badge-output" class="font-jua text-base bg-purple-500 text-white px-3.5 py-1 rounded-full shadow-sm">0 / 4</span>
+                </div>
+                <div id="output-list" class="flex-grow flex flex-col gap-2.5 min-h-[230px] p-2.5 rounded-2xl bg-purple-50/60 border-2 border-dashed border-purple-200">
+                    <!-- 드롭된 카드가 여기에 들어감 -->
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- [페이지 3] 입력-처리-출력 과정 이미지 설명 영역 -->
+    <section id="page-process" class="hidden w-full max-w-5xl flex-grow flex-col gap-5">
+        <div class="bg-white/95 rounded-[2rem] pop-card p-6 md:p-8 border-2 border-amber-200">
+            <div class="text-center mb-7">
+                <span class="inline-block text-xs font-jua tracking-wider text-amber-700 bg-amber-100 border border-amber-300 px-3.5 py-1 rounded-full mb-2">
+                    ✨ 컴퓨터의 작동 원리
+                </span>
+                <h2 class="text-2xl md:text-3xl font-jua text-slate-800">
+                    컴퓨터는 어떻게 일할까요? (입력 → 처리 → 출력)
+                </h2>
+                <p class="text-slate-500 text-sm md:text-base mt-1 font-medium">
+                    우리가 시킨 일을 컴퓨터가 해결해서 보여주기까지의 3단계 과정을 살펴봐요!
+                </p>
+            </div>
+
+            <!-- 시각적 흐름도 다이어그램 -->
+            <div class="grid grid-cols-1 md:grid-cols-11 gap-3 items-center mb-6">
+                
+                <!-- 1단계: 입력 -->
+                <div class="md:col-span-3 bg-gradient-to-b from-emerald-50 to-white rounded-[1.75rem] p-5 border-2 border-emerald-300 text-center flex flex-col items-center shadow-sm">
+                    <span class="bg-emerald-500 text-white font-jua text-xs px-3 py-1 rounded-full mb-3">1단계 · 입력</span>
+                    <div class="w-20 h-20 bg-white rounded-2xl flex items-center justify-center shadow-sm mb-3 border-2 border-emerald-100">
+                        <svg viewBox="0 0 100 100" class="w-14 h-14">
+                            <rect x="15" y="35" width="70" height="40" rx="8" fill="#10b981"/>
+                            <rect x="22" y="42" width="10" height="8" rx="2" fill="#fff"/>
+                            <rect x="36" y="42" width="10" height="8" rx="2" fill="#fff"/>
+                            <rect x="50" y="42" width="10" height="8" rx="2" fill="#fff"/>
+                            <rect x="64" y="42" width="14" height="8" rx="2" fill="#fff"/>
+                            <rect x="28" y="56" width="44" height="10" rx="3" fill="#fff"/>
+                            <path d="M50 8 L50 26 M42 18 L50 26 L58 18" stroke="#059669" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-jua text-emerald-800 mb-1">입력 (Input)</h3>
+                    <p class="text-xs text-slate-600 leading-relaxed font-medium">
+                        키보드나 마우스로<br><strong class="text-emerald-700">"1 + 1 은 뭐야?"</strong> 하고<br>컴퓨터에 문제를 넣어요.
+                    </p>
+                </div>
+
+                <!-- 화살표 1 -->
+                <div class="md:col-span-1 flex justify-center items-center py-1">
+                    <div class="w-9 h-9 rounded-full bg-amber-100 text-amber-500 flex items-center justify-center rotate-90 md:rotate-0 shadow-sm">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- 2단계: 처리 -->
+                <div class="md:col-span-3 bg-gradient-to-b from-sky-50 to-white rounded-[1.75rem] p-5 border-2 border-sky-400 text-center flex flex-col items-center shadow-md relative">
+                    <span class="bg-sky-500 text-white font-jua text-xs px-3 py-1 rounded-full mb-3">2단계 · 처리</span>
+                    <div class="w-20 h-20 bg-white rounded-2xl flex items-center justify-center shadow-sm mb-3 border-2 border-sky-100">
+                        <svg viewBox="0 0 100 100" class="w-14 h-14">
+                            <rect x="25" y="25" width="50" height="50" rx="10" fill="#0ea5e9"/>
+                            <rect x="35" y="35" width="30" height="30" rx="5" fill="#e0f2fe"/>
+                            <text x="50" y="55" font-size="14" font-weight="bold" text-anchor="middle" fill="#0369a1">CPU</text>
+                            <line x1="35" y1="15" x2="35" y2="25" stroke="#0ea5e9" stroke-width="4" stroke-linecap="round"/>
+                            <line x1="50" y1="15" x2="50" y2="25" stroke="#0ea5e9" stroke-width="4" stroke-linecap="round"/>
+                            <line x1="65" y1="15" x2="65" y2="25" stroke="#0ea5e9" stroke-width="4" stroke-linecap="round"/>
+                            <line x1="35" y1="75" x2="35" y2="85" stroke="#0ea5e9" stroke-width="4" stroke-linecap="round"/>
+                            <line x1="50" y1="75" x2="50" y2="85" stroke="#0ea5e9" stroke-width="4" stroke-linecap="round"/>
+                            <line x1="65" y1="75" x2="65" y2="85" stroke="#0ea5e9" stroke-width="4" stroke-linecap="round"/>
+                            <line x1="15" y1="35" x2="25" y2="35" stroke="#0ea5e9" stroke-width="4" stroke-linecap="round"/>
+                            <line x1="15" y1="50" x2="25" y2="50" stroke="#0ea5e9" stroke-width="4" stroke-linecap="round"/>
+                            <line x1="15" y1="65" x2="25" y2="65" stroke="#0ea5e9" stroke-width="4" stroke-linecap="round"/>
+                            <line x1="75" y1="35" x2="85" y2="35" stroke="#0ea5e9" stroke-width="4" stroke-linecap="round"/>
+                            <line x1="75" y1="50" x2="85" y2="50" stroke="#0ea5e9" stroke-width="4" stroke-linecap="round"/>
+                            <line x1="75" y1="65" x2="85" y2="65" stroke="#0ea5e9" stroke-width="4" stroke-linecap="round"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-jua text-sky-800 mb-1">처리 (Process)</h3>
+                    <p class="text-xs text-slate-600 leading-relaxed font-medium">
+                        컴퓨터 본체 속 <strong class="text-sky-700">중앙처리장치(CPU)</strong>가<br><strong class="text-sky-700">"1 + 1 = 2구나!"</strong> 하고<br>열심히 계산하고 생각해요.
+                    </p>
+                </div>
+
+                <!-- 화살표 2 -->
+                <div class="md:col-span-1 flex justify-center items-center py-1">
+                    <div class="w-9 h-9 rounded-full bg-amber-100 text-amber-500 flex items-center justify-center rotate-90 md:rotate-0 shadow-sm">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- 3단계: 출력 -->
+                <div class="md:col-span-3 bg-gradient-to-b from-purple-50 to-white rounded-[1.75rem] p-5 border-2 border-purple-300 text-center flex flex-col items-center shadow-sm">
+                    <span class="bg-purple-500 text-white font-jua text-xs px-3 py-1 rounded-full mb-3">3단계 · 출력</span>
+                    <div class="w-20 h-20 bg-white rounded-2xl flex items-center justify-center shadow-sm mb-3 border-2 border-purple-100">
+                        <svg viewBox="0 0 100 100" class="w-14 h-14">
+                            <rect x="15" y="20" width="70" height="48" rx="6" fill="#a855f7"/>
+                            <rect x="21" y="26" width="58" height="36" rx="3" fill="#faf5ff"/>
+                            <text x="50" y="50" font-size="20" font-weight="bold" text-anchor="middle" fill="#7e22ce">2 !</text>
+                            <rect x="42" y="68" width="16" height="10" fill="#9333ea"/>
+                            <rect x="30" y="78" width="40" height="6" rx="3" fill="#7e22ce"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-jua text-purple-800 mb-1">출력 (Output)</h3>
+                    <p class="text-xs text-slate-600 leading-relaxed font-medium">
+                        모니터 화면이나 스피커로<br><strong class="text-purple-700">"정답은 2야!"</strong> 하고<br>결과를 보여주고 들려줘요.
+                    </p>
+                </div>
+
+            </div>
+
+            <!-- 쉬운 비유 박스 -->
+            <div class="bg-gradient-to-r from-pink-50 via-rose-50 to-amber-50 rounded-[1.5rem] p-4 sm:p-5 border-2 border-pink-200 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-12 h-12 rounded-2xl bg-pink-400 text-white flex items-center justify-center shrink-0 text-2xl shadow-sm">
+                        💡
+                    </div>
+                    <p class="text-sm text-slate-700 leading-relaxed">
+                        <strong class="text-pink-700 font-jua text-base">우리 몸과 똑같아요!</strong><br>
+                        눈과 귀로 보고 듣고(<strong class="text-emerald-600">입력</strong>) ➔ 머릿속 뇌로 생각한 뒤(<strong class="text-sky-600">처리</strong>) ➔ 입으로 대답하거나 글씨를 쓰는 것(<strong class="text-purple-600">출력</strong>)과 같아요!
+                    </p>
+                </div>
+                <button onclick="switchPage('play')" class="pop-btn w-full sm:w-auto shrink-0 bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-600 hover:to-purple-600 text-white font-jua text-base px-5 py-3 rounded-2xl">
+                    🎮 입력·출력 구분하기로 가기
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- 알림 메시지 토스트 (alert 대체) -->
+    <div id="toast-msg" class="fixed bottom-6 left-1/2 transform -translate-x-1/2 bg-slate-800 text-white font-jua text-base sm:text-lg px-6 py-3 rounded-full shadow-xl opacity-0 pointer-events-none transition-opacity duration-300 z-50">
+        메시지 내용
+    </div>
+
+    <!-- 전체 완료 축하 모달 -->
+    <div id="complete-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-[2rem] max-w-md w-full p-8 text-center border-4 border-amber-300 shadow-2xl transform transition-transform">
+            <div class="w-20 h-20 mx-auto mb-4 rounded-3xl bg-gradient-to-tr from-amber-400 to-yellow-300 text-5xl flex items-center justify-center shadow-lg shadow-amber-200 animate-bounce">
+                🏆
+            </div>
+            <h2 class="text-3xl font-jua text-pink-600 mb-2">우와! 참 잘했어요!</h2>
+            <p id="complete-text" class="text-slate-700 text-base mb-6 leading-relaxed font-medium">
+                모든 입출력장치를 정확하게 분류하고 이름도 멋지게 타자로 입력했네요!
+            </p>
+            <div class="bg-amber-50 rounded-2xl p-4 mb-6 border-2 border-amber-200 space-y-1.5 text-sm font-jua text-amber-800">
+                <p>✅ 마우스 드래그앤드롭 연습 완료</p>
+                <p>✅ 한글 타자 입력 연습 완료</p>
+                <p>✅ 입출력장치 구분 마스터 완료</p>
+            </div>
+            <button onclick="closeModalAndReset()" class="pop-btn w-full bg-gradient-to-r from-pink-500 to-amber-500 hover:from-pink-600 hover:to-amber-600 text-white font-jua text-xl py-3.5 rounded-2xl">
+                🎉 한 번 더 연습하기!
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // 1. 활동지 데이터 정의 (초등학교 저학년 수준에 맞는 8가지 기본 장치)
+        const devicesData = [
+            { id: 'keyboard', name: '키보드', type: 'input', emoji: '⌨️', hint: '글자를 치는 판 (ㅋㅂㄷ)' },
+            { id: 'mouse', name: '마우스', type: 'input', emoji: '🖱️', hint: '화살표를 움직이고 클릭해요 (ㅁㅇㅅ)' },
+            { id: 'mic', name: '마이크', type: 'input', emoji: '🎤', hint: '내 목소리를 컴퓨터에 넣어요 (ㅁㅇㅋ)' },
+            { id: 'camera', name: '카메라', type: 'input', emoji: '📷', hint: '내 얼굴과 모습을 찍어 컴퓨터에 넣어요 (ㅋㅁㄹ)', altName: '웹캠' },
+            { id: 'monitor', name: '모니터', type: 'output', emoji: '🖥️', hint: '화면으로 그림과 글자를 보여줘요 (ㅁㄴㅌ)' },
+            { id: 'printer', name: '프린터', type: 'output', emoji: '🖨️', hint: '종이에 글자와 그림을 인쇄해요 (ㅍㄹㅌ)' },
+            { id: 'speaker', name: '스피커', type: 'output', emoji: '🔊', hint: '음악과 소리를 들려줘요 (ㅅㅍㅋ)' },
+            { id: 'headset', name: '헤드폰', type: 'output', emoji: '🎧', hint: '귀에 쓰고 소리를 들어요 (ㅎㄷㅍ / 헤드셋도 정답!)', altName: '헤드셋' }
+        ];
+
+        // 상태 관리 변수
+        let score = 0;
+        let draggedCardId = null;
+        let selectedCardForTouch = null;
+
+        // 2. 효과음 재생 함수 (Tone.js)
+        function playSound(type) {
+            try {
+                if (typeof Tone === 'undefined') return;
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                const synth = new Tone.Synth().toDestination();
+                if (type === 'drop') {
+                    synth.triggerAttackRelease("C5", "16n");
+                } else if (type === 'success') {
+                    synth.triggerAttackRelease("E5", "16n");
+                    setTimeout(() => synth.triggerAttackRelease("G5", "8n"), 100);
+                } else if (type === 'error') {
+                    synth.triggerAttackRelease("A3", "8n");
+                } else if (type === 'win') {
+                    synth.triggerAttackRelease("C5", "16n");
+                    setTimeout(() => synth.triggerAttackRelease("E5", "16n"), 120);
+                    setTimeout(() => synth.triggerAttackRelease("G5", "16n"), 240);
+                    setTimeout(() => synth.triggerAttackRelease("C6", "4n"), 360);
+                }
+            } catch (e) {
+                console.warn('오디오 재생 생략:', e);
+            }
+        }
+
+        // 3. 페이지 전환 함수 ('learn': 개념알기 / 'play': 입력·출력 구분하기 / 'process': 입력·처리·출력 과정)
+        function switchPage(pageName) {
+            const learnSection = document.getElementById('page-learn');
+            const playSection = document.getElementById('page-play');
+            const processSection = document.getElementById('page-process');
+            
+            const btnLearn = document.getElementById('page-tab-learn');
+            const btnPlay = document.getElementById('page-tab-play');
+            const btnProcess = document.getElementById('page-tab-process');
+
+            [learnSection, playSection, processSection].forEach(sec => {
+                sec.classList.add('hidden');
+                sec.classList.remove('flex');
+            });
+
+            const baseInactive = 'font-jua text-sm sm:text-lg py-2.5 px-2 sm:px-4 rounded-2xl transition-all flex items-center justify-center gap-1.5 text-slate-600';
+            btnLearn.className = `${baseInactive} hover:bg-indigo-50 hover:text-indigo-600`;
+            btnPlay.className = `${baseInactive} hover:bg-pink-50 hover:text-pink-600`;
+            btnProcess.className = `${baseInactive} hover:bg-amber-50 hover:text-amber-600`;
+
+            if (pageName === 'learn') {
+                learnSection.classList.remove('hidden');
+                learnSection.classList.add('flex');
+                btnLearn.className = 'bg-gradient-to-r from-indigo-500 to-sky-500 text-white font-jua text-sm sm:text-lg py-2.5 px-2 sm:px-4 rounded-2xl shadow-md transition-all flex items-center justify-center gap-1.5';
+            } else if (pageName === 'play') {
+                playSection.classList.remove('hidden');
+                playSection.classList.add('flex');
+                btnPlay.className = 'bg-gradient-to-r from-pink-500 to-rose-500 text-white font-jua text-sm sm:text-lg py-2.5 px-2 sm:px-4 rounded-2xl shadow-md transition-all flex items-center justify-center gap-1.5';
+            } else if (pageName === 'process') {
+                processSection.classList.remove('hidden');
+                processSection.classList.add('flex');
+                btnProcess.className = 'bg-gradient-to-r from-amber-500 to-orange-500 text-white font-jua text-sm sm:text-lg py-2.5 px-2 sm:px-4 rounded-2xl shadow-md transition-all flex items-center justify-center gap-1.5';
+            }
+        }
+
+        // 4. 토스트 알림 메시지 표시 함수
+        let toastTimeout;
+        function showToast(message, bgColor = 'bg-slate-800') {
+            const toast = document.getElementById('toast-msg');
+            toast.textContent = message;
+            toast.className = `fixed bottom-6 left-1/2 transform -translate-x-1/2 ${bgColor} text-white font-jua text-base sm:text-lg px-6 py-3 rounded-full shadow-xl transition-opacity duration-300 z-50 opacity-100`;
+            
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0');
+            }, 2200);
+        }
+
+        // 5. 게임 초기화 및 카드 렌더링
+        function initGame() {
+            score = 0;
+            selectedCardForTouch = null;
+            updateScoreUI();
+            
+            const pool = document.getElementById('device-pool');
+            const inputList = document.getElementById('input-list');
+            const outputList = document.getElementById('output-list');
+            
+            pool.innerHTML = '';
+            inputList.innerHTML = '';
+            outputList.innerHTML = '';
+
+            const shuffled = [...devicesData].sort(() => Math.random() - 0.5);
+
+            shuffled.forEach(device => {
+                const card = createDeviceCard(device);
+                pool.appendChild(card);
+            });
+        }
+
+        // 6. 장치 카드 DOM 생성 함수
+        function createDeviceCard(device) {
+            const card = document.createElement('div');
+            card.id = `card-${device.id}`;
+            card.draggable = true;
+            card.dataset.id = device.id;
+            card.dataset.type = device.type;
+            
+            card.className = 'device-card bg-white rounded-2xl p-2.5 shadow-sm border-2 border-sky-200 flex flex-col items-center justify-center cursor-grab active:cursor-grabbing hover:border-pink-400 hover:shadow-md hover:-translate-y-1 transition-all';
+            
+            card.innerHTML = `
+                <div class="text-3xl sm:text-4xl mb-1.5 pointer-events-none">${device.emoji}</div>
+                <div class="text-[11px] font-jua text-pink-600 bg-pink-50 border border-pink-200 px-2 py-0.5 rounded-full pointer-events-none whitespace-nowrap">
+                    드래그앤드롭
+                </div>
+            `;
+
+            card.addEventListener('dragstart', (e) => {
+                if (card.dataset.placed === 'true') {
+                    e.preventDefault();
+                    return;
+                }
+                draggedCardId = device.id;
+                card.classList.add('dragging');
+                e.dataTransfer.setData('text/plain', device.id);
+            });
+
+            card.addEventListener('dragend', () => {
+                card.classList.remove('dragging');
+                draggedCardId = null;
+            });
+
+            card.addEventListener('click', () => {
+                if (card.dataset.placed === 'true') return;
+                
+                document.querySelectorAll('.device-card').forEach(c => c.classList.remove('ring-2', 'ring-indigo-500'));
+                
+                if (selectedCardForTouch === device.id) {
+                    selectedCardForTouch = null;
+                } else {
+                    selectedCardForTouch = device.id;
+                    card.classList.add('ring-2', 'ring-indigo-500');
+                    showToast('이제 아래의 알맞은 상자를 눌러보세요!', 'bg-indigo-600');
+                }
+            });
+
+            return card;
+        }
+
+        // 7. 드롭 존 이벤트 설정
+        function setupDropZones() {
+            const dropZones = document.querySelectorAll('.drop-zone');
+
+            dropZones.forEach(zone => {
+                zone.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    zone.classList.add('drag-over');
+                });
+
+                zone.addEventListener('dragleave', () => {
+                    zone.classList.remove('drag-over');
+                });
+
+                zone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    zone.classList.remove('drag-over');
+                    const deviceId = e.dataTransfer.getData('text/plain') || draggedCardId;
+                    if (deviceId) {
+                        handleDeviceDrop(deviceId, zone.dataset.type);
+                    }
+                });
+
+                zone.addEventListener('click', (e) => {
+                    if (e.target.tagName === 'INPUT' || e.target.tagName === 'BUTTON') return;
+                    
+                    if (selectedCardForTouch) {
+                        handleDeviceDrop(selectedCardForTouch, zone.dataset.type);
+                        selectedCardForTouch = null;
+                    }
+                });
+            });
+        }
+
+        // 8. 카드를 상자에 넣었을 때 분류 정답 확인 및 타자 입력 UI로 변환
+        function handleDeviceDrop(deviceId, targetZoneType) {
+            const device = devicesData.find(d => d.id === deviceId);
+            const card = document.getElementById(`card-${deviceId}`);
+            
+            if (!device || !card || card.dataset.placed === 'true') return;
+
+            if (device.type !== targetZoneType) {
+                playSound('error');
+                card.classList.add('animate-shake', 'border-rose-500');
+                const zoneName = targetZoneType === 'input' ? '입력장치' : '출력장치';
+                showToast(`앗! 이 장치는 ${zoneName}가 아니에요. 다시 생각해볼까요?`, 'bg-rose-500');
+                setTimeout(() => {
+                    card.classList.remove('animate-shake', 'border-rose-500');
+                }, 500);
+                return;
+            }
+
+            playSound('drop');
+            card.dataset.placed = 'true';
+            card.draggable = false;
+            
+            const borderColor = device.type === 'input' ? 'border-emerald-300' : 'border-purple-300';
+            const btnColor = device.type === 'input' ? 'bg-emerald-500 hover:bg-emerald-600' : 'bg-purple-500 hover:bg-purple-600';
+
+            card.className = `bg-white rounded-2xl p-3 shadow-sm border-2 ${borderColor} flex items-center justify-between gap-3 animate-bounce-short`;
+            
+            card.innerHTML = `
+                <div class="flex items-center gap-3">
+                    <span class="text-3xl sm:text-4xl">${device.emoji}</span>
+                    <div>
+                        <p class="text-xs text-slate-500 font-bold">${device.hint}</p>
+                        <div class="flex items-center gap-1.5 mt-1">
+                            <input type="text" id="input-text-${device.id}" 
+                                   placeholder="이름 입력..." 
+                                   autocomplete="off"
+                                   class="w-28 sm:w-32 px-2.5 py-1 text-sm sm:text-base font-bold border-2 border-slate-200 rounded-xl focus:outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-100">
+                            <button onclick="checkTypingAnswer('${device.id}')" 
+                                    id="btn-${device.id}"
+                                    class="pop-btn ${btnColor} text-white font-jua px-3.5 py-1.5 rounded-xl text-sm">
+                                확인
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div id="status-${device.id}" class="text-xl pr-1">✏️</div>
+            `;
+
+            const targetList = document.getElementById(`${targetZoneType}-list`);
+            targetList.appendChild(card);
+
+            const textInput = document.getElementById(`input-text-${device.id}`);
+            textInput.focus();
+
+            textInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    checkTypingAnswer(device.id);
+                }
+            });
+
+            showToast('분류 성공! 이제 장치의 이름을 타자로 입력해 보세요!', 'bg-indigo-500');
+        }
+
+        // 9. 타자 입력 정답 확인 함수
+        function checkTypingAnswer(deviceId) {
+            const device = devicesData.find(d => d.id === deviceId);
+            const inputEl = document.getElementById(`input-text-${deviceId}`);
+            const btnEl = document.getElementById(`btn-${deviceId}`);
+            const statusEl = document.getElementById(`status-${deviceId}`);
+
+            if (!inputEl || inputEl.disabled) return;
+
+            const userAnswer = inputEl.value.trim().replace(/\s+/g, '');
+
+            if (userAnswer === '') {
+                showToast('장치의 이름을 글자로 입력해 주세요!', 'bg-amber-600');
+                inputEl.focus();
+                return;
+            }
+
+            if (userAnswer === device.name || (device.altName && userAnswer === device.altName)) {
+                playSound('success');
+                inputEl.disabled = true;
+                inputEl.classList.remove('border-slate-300', 'border-rose-400');
+                inputEl.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-700');
+                
+                btnEl.textContent = '완료';
+                btnEl.disabled = true;
+                btnEl.className = 'bg-emerald-500 text-white font-jua px-3 py-1.5 rounded-xl text-sm opacity-90 cursor-default';
+                
+                statusEl.textContent = '✅';
+                
+                score++;
+                updateScoreUI();
+                showToast(`정답입니다! '${device.name}' 타자 성공!`, 'bg-emerald-600');
+
+                if (score === devicesData.length) {
+                    setTimeout(showCompleteModal, 600);
+                }
+            } else {
+                playSound('error');
+                inputEl.classList.add('border-rose-400', 'animate-shake');
+                showToast('글자가 조금 달라요! 초성 힌트를 보고 다시 써볼까요?', 'bg-rose-600');
+                setTimeout(() => {
+                    inputEl.classList.remove('animate-shake');
+                }, 500);
+                inputEl.focus();
+            }
+        }
+
+        // 10. 점수 및 상자별 완료 개수 UI 업데이트
+        function updateScoreUI() {
+            document.getElementById('score-display').textContent = score;
+            document.getElementById('total-display').textContent = devicesData.length;
+
+            const inputDone = devicesData.filter(d => d.type === 'input' && document.getElementById(`btn-${d.id}`)?.disabled).length;
+            const outputDone = devicesData.filter(d => d.type === 'output' && document.getElementById(`btn-${d.id}`)?.disabled).length;
+            
+            const badgeInput = document.getElementById('badge-input');
+            const badgeOutput = document.getElementById('badge-output');
+            if (badgeInput) badgeInput.textContent = `${inputDone} / 4`;
+            if (badgeOutput) badgeOutput.textContent = `${outputDone} / 4`;
+        }
+
+        // 11. 전체 완료 축하 모달 표시
+        function showCompleteModal() {
+            playSound('win');
+            const studentName = document.getElementById('student-name').value.trim();
+            const completeText = document.getElementById('complete-text');
+            
+            if (studentName) {
+                completeText.innerHTML = `<strong class="text-indigo-600 text-lg">${studentName}</strong> 학생, 정말 대단해요!<br>모든 입출력장치를 정확하게 분류하고 이름도 멋지게 타자로 입력했네요!`;
+            } else {
+                completeText.innerHTML = `정말 대단해요!<br>모든 입출력장치를 정확하게 분류하고 이름도 멋지게 타자로 입력했네요!`;
+            }
+
+            const modal = document.getElementById('complete-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeModalAndReset() {
+            const modal = document.getElementById('complete-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            initGame();
+        }
+
+        function resetGame() {
+            initGame();
+            switchPage('play');
+            showToast('활동지가 처음 상태로 초기화되었습니다!', 'bg-indigo-600');
+        }
+
+        // 페이지 로드 시 실행
+        window.onload = () => {
+            setupDropZones();
+            initGame();
+            switchPage('learn');
+        };
+    </script>
+</body>
+</html>
