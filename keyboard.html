@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>키보드 탐험대 - 초1 키보드 특수키 배우기</title>
+    <!-- Tailwind CSS 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Jua (어린이 친화적 둥근 폰트) & Noto Sans KR -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+    <!-- Tone.js (효과음 생성용 - 외부 파일 없이 웹 오디오 API 활용) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #FEF9C3; /* 부드러운 크림 옐로우 배경 */
+            user-select: none;
+        }
+        .font-jua {
+            font-family: 'Jua', sans-serif;
+        }
+        /* 입체감 있는 키보드 키 스타일 */
+        .keycap {
+            background-color: #FFFFFF;
+            border: 2px solid #CBD5E1;
+            border-bottom-width: 5px;
+            border-radius: 0.6rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+            transition: all 0.15s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            color: #475569;
+            position: relative;
+        }
+        /* 강조된 타겟 키 스타일 (반짝이는 효과) */
+        .keycap-target {
+            background-color: #FDE047 !important; /* 밝은 노란색 */
+            border-color: #EAB308 !important;
+            border-bottom-color: #CA8A04 !important;
+            color: #854D0E !important;
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 0 20px rgba(234, 179, 8, 0.7);
+            z-index: 10;
+            animation: bounce-subtle 1.5s infinite;
+        }
+        /* 설명 모드에서 선택된 키 스타일 */
+        .keycap-selected {
+            background-color: #38BDF8 !important; /* 하늘색 */
+            border-color: #0284C7 !important;
+            border-bottom-color: #0369A1 !important;
+            color: #FFFFFF !important;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.4);
+        }
+        /* 학습 가능한 특수키 기본 하이라이트 */
+        .keycap-special {
+            background-color: #E0F2FE;
+            border-color: #7DD3FC;
+            color: #0369A1;
+            cursor: pointer;
+        }
+        .keycap-special:hover {
+            background-color: #BAE6FD;
+        }
+
+        @keyframes bounce-subtle {
+            0%, 100% { transform: translateY(-3px) scale(1.04); }
+            50% { transform: translateY(-7px) scale(1.08); }
+        }
+
+        /* 흔들림 애니메이션 (오답 시) */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            50% { transform: translateX(8px); }
+            75% { transform: translateX(-8px); }
+        }
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between p-3 sm:p-6 text-slate-800">
+
+    <!-- 상단 헤더 -->
+    <header class="w-full max-w-5xl bg-white rounded-3xl shadow-md p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-3 border-4 border-amber-300">
+        <div class="flex items-center gap-3">
+            <span class="text-4xl">⌨️</span>
+            <div>
+                <h1 class="font-jua text-2xl sm:text-3xl text-amber-600 tracking-wide">초1 키보드 탐험대!</h1>
+                <p class="text-xs sm:text-sm text-slate-500 font-medium">키보드에 숨어있는 11가지 마법 키를 배워보아요</p>
+            </div>
+        </div>
+        
+        <!-- 단계 전환 버튼 -->
+        <div class="flex gap-2 bg-amber-100 p-1.5 rounded-2xl">
+            <button id="btn-mode-learn" onclick="switchMode('learn')" class="font-jua px-4 py-2 rounded-xl text-base sm:text-lg transition-all bg-amber-500 text-white shadow">
+                1단계: 키 배우기 📖
+            </button>
+            <button id="btn-mode-quiz" onclick="switchMode('quiz')" class="font-jua px-4 py-2 rounded-xl text-base sm:text-lg transition-all text-amber-800 hover:bg-amber-200">
+                2단계: 이름 맞추기 🎯
+            </button>
+        </div>
+    </header>
+
+    <!-- 메인 콘텐츠 영역 -->
+    <main class="w-full max-w-5xl my-4 flex-grow flex flex-col gap-5">
+        
+        <!-- [1단계] 학습 모드 설명 카드 -->
+        <section id="learn-panel" class="bg-white rounded-3xl shadow-lg p-5 sm:p-7 border-4 border-sky-300 transition-all">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+                <!-- 왼쪽: 캐릭터 & 설명 -->
+                <div class="flex-1 text-center md:text-left">
+                    <div class="inline-flex items-center gap-2 bg-sky-100 text-sky-700 font-jua px-3 py-1 rounded-full text-sm mb-2">
+                        <span id="learn-badge">1 / 8 번째 키</span>
+                        <span>•</span>
+                        <span>아래 키보드에서 파란색 키를 눌러보세요!</span>
+                    </div>
+                    <h2 class="font-jua text-3xl sm:text-4xl text-slate-800 mb-2 flex items-center justify-center md:justify-start gap-3">
+                        <span id="learn-title" class="text-sky-600">캡스락</span>
+                        <span id="learn-eng" class="text-xl sm:text-2xl bg-slate-100 text-slate-500 px-3 py-1 rounded-xl font-mono">Caps Lock</span>
+                    </h2>
+                    <p id="learn-desc" class="text-lg sm:text-xl text-slate-700 leading-relaxed font-medium bg-sky-50 p-4 rounded-2xl border-2 border-sky-100">
+                        영어를 쓸 때 <strong>커다란 글자(대문자)</strong>로 바꿀 때 눌러요! 한 번 누르면 계속 큰 글자가 나와요.
+                    </p>
+                </div>
+
+                <!-- 오른쪽: 이전/다음/퀴즈 시작 버튼 -->
+                <div class="flex flex-row md:flex-col gap-3 w-full md:w-auto justify-center">
+                    <div class="flex gap-2">
+                        <button onclick="prevLearnKey()" class="font-jua flex-1 md:w-28 py-3 px-4 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-2xl text-lg transition active:scale-95">
+                            ◀ 이전 키
+                        </button>
+                        <button onclick="nextLearnKey()" class="font-jua flex-1 md:w-28 py-3 px-4 bg-sky-500 hover:bg-sky-600 text-white rounded-2xl text-lg shadow-md transition active:scale-95">
+                            다음 키 ▶
+                        </button>
+                    </div>
+                    <button onclick="switchMode('quiz')" class="font-jua py-3 px-5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl text-lg shadow-md transition active:scale-95 flex items-center justify-center gap-2">
+                        <span>다 배웠어요! 퀴즈 풀기</span>
+                        <span>🚀</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- [2단계] 퀴즈 모드 질문 및 입력 카드 (초기에는 숨김) -->
+        <section id="quiz-panel" class="hidden bg-white rounded-3xl shadow-lg p-5 sm:p-7 border-4 border-emerald-400 transition-all">
+            <div class="flex flex-col items-center text-center">
+                <!-- 진행도 표시 -->
+                <div class="w-full flex items-center justify-between mb-3">
+                    <span id="quiz-progress-text" class="font-jua text-lg text-emerald-700 bg-emerald-100 px-4 py-1 rounded-full">
+                        문제 1 / 8
+                    </span>
+                    <div class="flex gap-1" id="quiz-stars">
+                        <!-- 별 아이콘 동적 생성 -->
+                    </div>
+                </div>
+
+                <!-- 문제 안내 -->
+                <h2 class="font-jua text-2xl sm:text-3xl text-slate-800 mb-2">
+                    아래 키보드에서 <span class="text-amber-500 underline decoration-wavy">노랗게 반짝이는 키</span>의 이름은 무엇일까요?
+                </h2>
+                <p id="quiz-hint" class="text-base sm:text-lg text-slate-600 mb-4 bg-amber-50 px-4 py-2 rounded-xl border border-amber-200">
+                    💡 힌트: 영어를 큰 글자(대문자)로 바꿀 때 누르는 키예요!
+                </p>
+
+                <!-- 한글 입력 폼 -->
+                <form id="quiz-form" onsubmit="checkQuizAnswer(event)" class="w-full max-w-md flex flex-col sm:flex-row gap-3">
+                    <input 
+                        type="text" 
+                        id="quiz-input" 
+                        placeholder="한글로 적어보세요 (예: 엔터)" 
+                        autocomplete="off"
+                        class="font-jua flex-1 text-center text-2xl px-4 py-3 rounded-2xl border-4 border-emerald-300 focus:border-emerald-500 focus:outline-none bg-emerald-50/50 text-slate-800 placeholder:text-slate-400 placeholder:text-lg"
+                    >
+                    <button type="submit" class="font-jua bg-emerald-500 hover:bg-emerald-600 text-white text-2xl px-7 py-3 rounded-2xl shadow-md transition active:scale-95">
+                        확인! ✨
+                    </button>
+                </form>
+
+                <!-- 피드백 메시지 영역 -->
+                <div id="quiz-feedback" class="h-8 mt-3 font-jua text-xl flex items-center justify-center"></div>
+            </div>
+        </section>
+
+        <!-- [완료 화면] 모든 문제를 맞췄을 때 표시 -->
+        <section id="complete-panel" class="hidden bg-white rounded-3xl shadow-xl p-8 border-4 border-amber-400 text-center">
+            <div class="text-6xl mb-3 animate-bounce">🏆🎉</div>
+            <h2 class="font-jua text-3xl sm:text-4xl text-amber-600 mb-3">우와! 키보드 박사님이 되었어요!</h2>
+            <p class="text-lg sm:text-xl text-slate-700 mb-6">
+                11가지 어려운 키보드 이름을 모두 정확하게 한글로 적었어요.<br>정말 대단해요! 👏👏👏
+            </p>
+            <div class="flex flex-wrap justify-center gap-4">
+                <button onclick="switchMode('learn')" class="font-jua px-6 py-3 bg-sky-500 hover:bg-sky-600 text-white text-xl rounded-2xl shadow-md transition">
+                    다시 복습하기 📖
+                </button>
+                <button onclick="restartQuiz()" class="font-jua px-6 py-3 bg-emerald-500 hover:bg-emerald-600 text-white text-xl rounded-2xl shadow-md transition">
+                    퀴즈 다시 풀기 🔄
+                </button>
+            </div>
+        </section>
+
+        <!-- 공통: 시각적 키보드 화면 -->
+        <section class="bg-slate-200 p-3 sm:p-5 rounded-3xl shadow-inner border-4 border-slate-300 overflow-x-auto">
+            <div class="min-w-[780px] max-w-4xl mx-auto flex flex-col gap-2 select-none" id="keyboard-container">
+                <!-- 키보드 레이아웃은 JavaScript로 깔끔하게 렌더링됩니다 -->
+            </div>
+            <p class="text-center text-xs sm:text-sm text-slate-500 mt-3 font-medium">
+                * 실제 컴퓨터 키보드와 똑같은 위치에 있어요! (모바일에서는 옆으로 밀어서 볼 수 있어요)
+            </p>
+        </section>
+
+    </main>
+
+    <!-- 하단 푸터 -->
+    <footer class="text-center text-slate-500 text-xs sm:text-sm pb-2">
+        초등학교 1학년 컴퓨터 기초 학습 웹앱 • 즐겁게 타자 연습을 시작해요!
+    </footer>
+
+    <script>
+        // ==========================================
+        // 1. 학습할 11가지 특수키 데이터 정의
+        // ==========================================
+        // 기존 10가지 키 + 백스페이스 키 추가 (총 11가지)
+        const TARGET_KEYS = [
+            {
+                id: 'backspace',
+                korean: '백스페이스',
+                acceptedAnswers: ['백스페이스', '백스페이스키', '지우기'],
+                english: 'Backspace ←',
+                desc: '글자를 쓰다 오타가 났을 때 <strong>커서 앞(왼쪽)에 있는 글자를 지우는</strong> 가장 많이 쓰는 지우개 키예요!',
+                hint: '숫자 줄 맨 오른쪽 끝에 있어요! 왼쪽 화살표(←)가 그려져 있어요.'
+            },
+            {
+                id: 'tab',
+                korean: '탭',
+                acceptedAnswers: ['탭', '탭키'],
+                english: 'Tab',
+                desc: '글자를 쓸 때 <strong>한 번에 여러 칸을 껑충 띄우거나</strong>, 다음 입력 칸으로 빠르게 이동할 때 눌러요!',
+                hint: '왼쪽 위 Q 옆에 있어요. 화살표 두 개가 그려져 있기도 해요!'
+            },
+            {
+                id: 'capslock',
+                korean: '캡스락',
+                acceptedAnswers: ['캡스락', '캡스록', '캡스락키'],
+                english: 'Caps Lock',
+                desc: '영어를 쓸 때 <strong>커다란 글자(대문자)</strong>로 바꿀 때 눌러요! 한 번 누르면 키보드에 작은 불이 켜져요.',
+                hint: '왼쪽 A 옆에 있어요. 영어를 큰 글자(ABC)로 만들어 주는 키예요!'
+            },
+            {
+                id: 'shift',
+                korean: '쉬프트',
+                acceptedAnswers: ['쉬프트', '시프트', '쉬프트키', '시프트키'],
+                english: 'Shift',
+                desc: '누른 채로 글자를 치면 <strong>쌍자음(ㅃ, ㅉ, ㄸ, ㄲ, ㅆ)</strong>이나 키 위쪽에 그려진 <strong>특수기호(!, @, ?)</strong>가 나와요!',
+                hint: '키보드 왼쪽과 오른쪽 아래에 하나씩, 모두 2개가 있는 길쭉한 키예요!'
+            },
+            {
+                id: 'ctrl',
+                korean: '컨트롤',
+                acceptedAnswers: ['컨트롤', '컨트롤키'],
+                english: 'Ctrl',
+                desc: '혼자 쓰기보다 다른 키와 합체해서 마법을 부려요! 예를 들어 <strong>복사하기, 붙여넣기</strong>를 할 때 꼭 필요해요.',
+                hint: '키보드 맨 아랫줄 양쪽 끝에 있는 키예요! 영어로는 Ctrl 이라고 적혀 있어요.'
+            },
+            {
+                id: 'win',
+                korean: '윈도우',
+                acceptedAnswers: ['윈도우', '윈도우키', '윈도', '윈도키', '시작', '시작키'],
+                english: 'Win ⊞',
+                desc: '누르면 화면 왼쪽 아래에 <strong>컴퓨터 시작 메뉴</strong>가 짜잔! 하고 열려요. 창문 모양 그림이 그려져 있어요.',
+                hint: '맨 아랫줄 왼쪽 컨트롤(Ctrl)과 알트(Alt) 사이에 있어요! 네모난 창문(⊞) 모양이 그려져 있어요.'
+            },
+            {
+                id: 'alt',
+                korean: '알트',
+                acceptedAnswers: ['알트', '알트키'],
+                english: 'Alt',
+                desc: '다른 키와 함께 눌러서 <strong>프로그램의 숨은 메뉴를 열거나 창을 바꿀 때</strong> 도와주는 짝꿍 키예요!',
+                hint: '가장 긴 스페이스바 바로 왼쪽 옆에 붙어 있어요! 영어로는 Alt 라고 적혀 있어요.'
+            },
+            {
+                id: 'space',
+                korean: '스페이스바',
+                acceptedAnswers: ['스페이스바', '스페이스', '띄어쓰기'],
+                english: 'Space Bar',
+                desc: '글자를 쓸 때 <strong>띄어쓰기(한 칸 띄우기)</strong>를 할 때 눌러요! 키보드에서 가장 길쭉한 대장 키랍니다.',
+                hint: '키보드 맨 아랫줄 가운데에 있는 가장 길쭉한 막대기 모양 키예요!'
+            },
+            {
+                id: 'enter',
+                korean: '엔터',
+                acceptedAnswers: ['엔터', '엔터키'],
+                english: 'Enter',
+                desc: '글을 쓰다가 <strong>다음 줄로 내릴 때</strong>나, 컴퓨터에게 <strong>"확인! 실행해!"</strong>라고 명령할 때 누르는 중요한 키예요.',
+                hint: '오른쪽에 있는 뚱뚱한 키예요. 줄을 바꾸거나 확인을 누를 때 써요!'
+            },
+            {
+                id: 'delete',
+                korean: '딜리트',
+                acceptedAnswers: ['딜리트', '딜리트키', '델'],
+                english: 'Delete',
+                desc: '잘못 쓴 글자나 필요 없는 그림, 파일을 <strong>깨끗하게 지울 때</strong> 누르는 지우개 같은 키예요!',
+                hint: '오른쪽 위편에 있어요. 영어로는 Delete 또는 Del 이라고 적혀 있어요.'
+            },
+            {
+                id: 'numlock',
+                korean: '넘락',
+                acceptedAnswers: ['넘락', '넘록', '넘버락', '넘락키'],
+                english: 'Num Lock',
+                desc: '오른쪽 숫자 키패드를 <strong>켜고 끄는 열쇠</strong>예요! 이 키가 켜져 있어야 오른쪽 숫자 버튼들을 누를 수 있어요.',
+                hint: '오른쪽 숫자판 맨 왼쪽 위에 있는 열쇠 키예요!'
+            }
+        ];
+
+        // ==========================================
+        // 2. 앱 상태 관리 변수
+        // ==========================================
+        let currentMode = 'learn'; // 'learn' 또는 'quiz'
+        let currentLearnIndex = 0;
+        let quizOrder = [];
+        let currentQuizIndex = 0;
+        let solvedCount = 0;
+
+        // ==========================================
+        // 3. 효과음 생성 (Tone.js 활용 - 외부 파일 불필요)
+        // ==========================================
+        function playSound(type) {
+            try {
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                const synth = new Tone.Synth().toDestination();
+                const now = Tone.now();
+
+                if (type === 'click') {
+                    synth.triggerAttackRelease("C5", "32n", now);
+                } else if (type === 'correct') {
+                    // 딩동댕! 밝은 화음
+                    synth.triggerAttackRelease("C5", "16n", now);
+                    synth.triggerAttackRelease("E5", "16n", now + 0.1);
+                    synth.triggerAttackRelease("G5", "8n", now + 0.2);
+                } else if (type === 'wrong') {
+                    // 띠용~ 낮은 소리
+                    synth.triggerAttackRelease("G3", "16n", now);
+                    synth.triggerAttackRelease("Eb3", "8n", now + 0.12);
+                } else if (type === 'fanfare') {
+                    // 완료 팡파레
+                    synth.triggerAttackRelease("C5", "16n", now);
+                    synth.triggerAttackRelease("E5", "16n", now + 0.1);
+                    synth.triggerAttackRelease("G5", "16n", now + 0.2);
+                    synth.triggerAttackRelease("C6", "4n", now + 0.3);
+                }
+            } catch (e) {
+                // 오디오 컨텍스트 제한 시 무시
+            }
+        }
+
+        // ==========================================
+        // 4. 시각적 키보드 렌더링 함수
+        // ==========================================
+        function renderKeyboard() {
+            const container = document.getElementById('keyboard-container');
+            
+            // 실제 키보드 구조를 메인 영역 + 중앙 기능키 + 우측 넘버패드로 구성
+            container.innerHTML = `
+                <div class="grid grid-cols-12 gap-2">
+                    <!-- 왼쪽 메인 키보드 영역 (8칸 차지) -->
+                    <div class="col-span-8 flex flex-col gap-1.5">
+                        <!-- 숫자 줄 (Backspace 포함) -->
+                        <div class="flex gap-1 h-12">
+                            ${createNormalKeys(['`', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '='])}
+                            <div id="key-backspace" data-key-id="backspace" onclick="handleKeyClick('backspace')" class="keycap keycap-special flex-[1.9] text-[11px] leading-tight text-center px-0.5">
+                                <span class="key-label">Backspace ←</span>
+                            </div>
+                        </div>
+                        <!-- QWERTY 줄 (Tab 포함) -->
+                        <div class="flex gap-1 h-12">
+                            <div id="key-tab" data-key-id="tab" onclick="handleKeyClick('tab')" class="keycap keycap-special flex-[1.5] text-xs leading-tight">
+                                <span class="key-label">Tab ⇥</span>
+                            </div>
+                            ${createNormalKeys(['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', '[', ']'])}
+                            <div class="keycap flex-1 text-xs">\\</div>
+                        </div>
+                        <!-- ASDF 줄 (Caps Lock, Enter 포함) -->
+                        <div class="flex gap-1 h-12">
+                            <div id="key-capslock" data-key-id="capslock" onclick="handleKeyClick('capslock')" class="keycap keycap-special flex-[1.9] text-xs leading-tight">
+                                <span class="key-label">Caps Lock</span>
+                            </div>
+                            ${createNormalKeys(['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', ';', "'"])}
+                            <div id="key-enter" data-key-id="enter" onclick="handleKeyClick('enter')" class="keycap keycap-special flex-[2.1] text-xs leading-tight">
+                                <span class="key-label">Enter ↵</span>
+                            </div>
+                        </div>
+                        <!-- ZXCV 줄 (Shift 양쪽 포함) -->
+                        <div class="flex gap-1 h-12">
+                            <div id="key-shift-left" data-key-id="shift" onclick="handleKeyClick('shift')" class="keycap keycap-special flex-[2.2] text-xs leading-tight">
+                                <span class="key-label">⇧ Shift</span>
+                            </div>
+                            ${createNormalKeys(['Z', 'X', 'C', 'V', 'B', 'N', 'M', ',', '.', '/'])}
+                            <div id="key-shift-right" data-key-id="shift" onclick="handleKeyClick('shift')" class="keycap keycap-special flex-[2.2] text-xs leading-tight">
+                                <span class="key-label">⇧ Shift</span>
+                            </div>
+                        </div>
+                        <!-- 맨 아랫줄 (Ctrl, Win, Alt, Space Bar 포함) -->
+                        <div class="flex gap-1 h-12">
+                            <div id="key-ctrl-left" data-key-id="ctrl" onclick="handleKeyClick('ctrl')" class="keycap keycap-special flex-[1.4] text-xs leading-tight">
+                                <span class="key-label">Ctrl</span>
+                            </div>
+                            <div id="key-win" data-key-id="win" onclick="handleKeyClick('win')" class="keycap keycap-special flex-[1.3] text-xs leading-tight">
+                                <span class="key-label">Win ⊞</span>
+                            </div>
+                            <div id="key-alt" data-key-id="alt" onclick="handleKeyClick('alt')" class="keycap keycap-special flex-[1.3] text-xs leading-tight">
+                                <span class="key-label">Alt</span>
+                            </div>
+                            <div id="key-space" data-key-id="space" onclick="handleKeyClick('space')" class="keycap keycap-special flex-[4.8] text-xs leading-tight">
+                                <span class="key-label">Space Bar</span>
+                            </div>
+                            <div class="keycap flex-1 text-xs text-slate-400">한/영</div>
+                            <div id="key-ctrl-right" data-key-id="ctrl" onclick="handleKeyClick('ctrl')" class="keycap keycap-special flex-[1.4] text-xs leading-tight">
+                                <span class="key-label">Ctrl</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 중앙 기능키 및 방향키 영역 (2칸 차지) -->
+                    <div class="col-span-2 flex flex-col justify-between gap-1.5">
+                        <div class="flex flex-col gap-1.5">
+                            <div class="grid grid-cols-3 gap-1 h-11">
+                                <div class="keycap text-[10px] text-slate-400">Ins</div>
+                                <div class="keycap text-[10px] text-slate-400">Home</div>
+                                <div class="keycap text-[10px] text-slate-400">PgUp</div>
+                            </div>
+                            <div class="grid grid-cols-3 gap-1 h-12">
+                                <div id="key-delete" data-key-id="delete" onclick="handleKeyClick('delete')" class="keycap keycap-special text-[11px] font-extrabold leading-tight">
+                                    <span class="key-label">Delete</span>
+                                </div>
+                                <div class="keycap text-[10px] text-slate-400">End</div>
+                                <div class="keycap text-[10px] text-slate-400">PgDn</div>
+                            </div>
+                        </div>
+                        <!-- 방향키 -->
+                        <div class="flex flex-col gap-1.5">
+                            <div class="grid grid-cols-3 gap-1 h-12">
+                                <div></div>
+                                <div class="keycap text-xs">↑</div>
+                                <div></div>
+                            </div>
+                            <div class="grid grid-cols-3 gap-1 h-12">
+                                <div class="keycap text-xs">←</div>
+                                <div class="keycap text-xs">↓</div>
+                                <div class="keycap text-xs">→</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 오른쪽 숫자 키패드 영역 (Num Lock 포함) -->
+                    <div class="col-span-2 flex flex-col gap-1.5">
+                        <div class="grid grid-cols-4 gap-1 h-11">
+                            <div id="key-numlock" data-key-id="numlock" onclick="handleKeyClick('numlock')" class="keycap keycap-special text-[10px] leading-tight text-center px-0.5">
+                                <span class="key-label">Num<br>Lock</span>
+                            </div>
+                            <div class="keycap text-xs">/</div>
+                            <div class="keycap text-xs">*</div>
+                            <div class="keycap text-xs">-</div>
+                        </div>
+                        <div class="grid grid-cols-4 gap-1 h-12">
+                            <div class="keycap text-xs">7</div>
+                            <div class="keycap text-xs">8</div>
+                            <div class="keycap text-xs">9</div>
+                            <div class="keycap text-xs">+</div>
+                        </div>
+                        <div class="grid grid-cols-4 gap-1 h-12">
+                            <div class="keycap text-xs">4</div>
+                            <div class="keycap text-xs">5</div>
+                            <div class="keycap text-xs">6</div>
+                            <div class="keycap text-xs text-slate-300">.</div>
+                        </div>
+                        <div class="grid grid-cols-4 gap-1 h-12">
+                            <div class="keycap text-xs">1</div>
+                            <div class="keycap text-xs">2</div>
+                            <div class="keycap text-xs">3</div>
+                            <div class="keycap text-[10px]">Ent</div>
+                        </div>
+                        <div class="grid grid-cols-4 gap-1 h-12">
+                            <div class="keycap col-span-2 text-xs">0</div>
+                            <div class="keycap text-xs">.</div>
+                            <div class="keycap text-[10px]">Ent</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 일반 알파벳/숫자 키 HTML 생성 도우미
+        function createNormalKeys(keys) {
+            return keys.map(k => `<div class="keycap flex-1 text-xs text-slate-400">${k}</div>`).join('');
+        }
+
+        // ==========================================
+        // 5. 모드 전환 (1단계 학습 <-> 2단계 퀴즈)
+        // ==========================================
+        function switchMode(mode) {
+            currentMode = mode;
+            playSound('click');
+
+            const btnLearn = document.getElementById('btn-mode-learn');
+            const btnQuiz = document.getElementById('btn-mode-quiz');
+            const learnPanel = document.getElementById('learn-panel');
+            const quizPanel = document.getElementById('quiz-panel');
+            const completePanel = document.getElementById('complete-panel');
+
+            completePanel.classList.add('hidden');
+
+            if (mode === 'learn') {
+                // 버튼 스타일 업데이트
+                btnLearn.className = 'font-jua px-4 py-2 rounded-xl text-base sm:text-lg transition-all bg-amber-500 text-white shadow';
+                btnQuiz.className = 'font-jua px-4 py-2 rounded-xl text-base sm:text-lg transition-all text-amber-800 hover:bg-amber-200';
+                
+                learnPanel.classList.remove('hidden');
+                quizPanel.classList.add('hidden');
+                
+                updateLearnView();
+            } else {
+                // 버튼 스타일 업데이트
+                btnQuiz.className = 'font-jua px-4 py-2 rounded-xl text-base sm:text-lg transition-all bg-emerald-500 text-white shadow';
+                btnLearn.className = 'font-jua px-4 py-2 rounded-xl text-base sm:text-lg transition-all text-amber-800 hover:bg-amber-200';
+                
+                learnPanel.classList.add('hidden');
+                quizPanel.classList.remove('hidden');
+                
+                startQuiz();
+            }
+        }
+
+        // ==========================================
+        // 6. 1단계: 키 배우기 로직
+        // ==========================================
+        function updateLearnView() {
+            const keyData = TARGET_KEYS[currentLearnIndex];
+            
+            document.getElementById('learn-badge').textContent = `${currentLearnIndex + 1} / ${TARGET_KEYS.length} 번째 키`;
+            document.getElementById('learn-title').textContent = keyData.korean;
+            document.getElementById('learn-eng').textContent = keyData.english;
+            document.getElementById('learn-desc').innerHTML = keyData.desc;
+
+            // 키보드 하이라이트 및 라벨 복원 (학습 모드에서는 영어+한글 함께 표시해 이해 도움)
+            resetKeyboardStyles(true);
+            highlightKeys(keyData.id, 'keycap-selected');
+        }
+
+        function prevLearnKey() {
+            playSound('click');
+            currentLearnIndex = (currentLearnIndex - 1 + TARGET_KEYS.length) % TARGET_KEYS.length;
+            updateLearnView();
+        }
+
+        function nextLearnKey() {
+            playSound('click');
+            currentLearnIndex = (currentLearnIndex + 1) % TARGET_KEYS.length;
+            updateLearnView();
+        }
+
+        // 키보드 위의 특수키를 직접 클릭했을 때 반응
+        function handleKeyClick(keyId) {
+            if (currentMode === 'learn') {
+                const foundIndex = TARGET_KEYS.findIndex(k => k.id === keyId);
+                if (foundIndex !== -1) {
+                    playSound('click');
+                    currentLearnIndex = foundIndex;
+                    updateLearnView();
+                }
+            } else if (currentMode === 'quiz') {
+                // 퀴즈 모드에서는 입력창에 포커스를 주도록 유도
+                document.getElementById('quiz-input').focus();
+            }
+        }
+
+        // ==========================================
+        // 7. 2단계: 한글 이름 맞추기 퀴즈 로직
+        // ==========================================
+        function startQuiz() {
+            // 문제 순서를 무작위로 섞기
+            quizOrder = [...TARGET_KEYS].sort(() => Math.random() - 0.5);
+            currentQuizIndex = 0;
+            solvedCount = 0;
+            renderStars();
+            showCurrentQuizQuestion();
+        }
+
+        function restartQuiz() {
+            document.getElementById('complete-panel').classList.add('hidden');
+            document.getElementById('quiz-panel').classList.remove('hidden');
+            startQuiz();
+        }
+
+        function renderStars() {
+            const starsContainer = document.getElementById('quiz-stars');
+            let html = '';
+            for (let i = 0; i < TARGET_KEYS.length; i++) {
+                if (i < solvedCount) {
+                    html += '<span class="text-xl sm:text-2xl">⭐</span>';
+                } else {
+                    html += '<span class="text-xl sm:text-2xl opacity-25">⭐</span>';
+                }
+            }
+            starsContainer.innerHTML = html;
+        }
+
+        function showCurrentQuizQuestion() {
+            const target = quizOrder[currentQuizIndex];
+            
+            document.getElementById('quiz-progress-text').textContent = `문제 ${currentQuizIndex + 1} / ${quizOrder.length}`;
+            document.getElementById('quiz-hint').textContent = `💡 힌트: ${target.hint}`;
+            
+            const input = document.getElementById('quiz-input');
+            input.value = '';
+            input.focus();
+
+            const feedback = document.getElementById('quiz-feedback');
+            feedback.textContent = '';
+
+            // 퀴즈 모드에서는 영어 이름만 보여주고, 노란색으로 반짝이게 강조
+            resetKeyboardStyles(false);
+            highlightKeys(target.id, 'keycap-target');
+        }
+
+        function checkQuizAnswer(event) {
+            event.preventDefault();
+            
+            const inputEl = document.getElementById('quiz-input');
+            const feedbackEl = document.getElementById('quiz-feedback');
+            // 공백 제거 후 비교 (예: "스페이스 바" -> "스페이스바")
+            const userAnswer = inputEl.value.replace(/\s+/g, '').trim();
+
+            if (!userAnswer) {
+                feedbackEl.innerHTML = '<span class="text-amber-600">먼저 한글로 키 이름을 적어주세요! ✍️</span>';
+                inputEl.focus();
+                return;
+            }
+
+            const target = quizOrder[currentQuizIndex];
+            const isCorrect = target.acceptedAnswers.includes(userAnswer);
+
+            if (isCorrect) {
+                playSound('correct');
+                solvedCount++;
+                renderStars();
+                feedbackEl.innerHTML = `<span class="text-emerald-600">정답이에요! 맞아요, "${target.korean}" 키예요! 🎉</span>`;
+                
+                // 입력창 잠시 비활성화 후 다음 문제로 이동
+                inputEl.disabled = true;
+                setTimeout(() => {
+                    inputEl.disabled = false;
+                    currentQuizIndex++;
+                    if (currentQuizIndex < quizOrder.length) {
+                        showCurrentQuizQuestion();
+                    } else {
+                        // 모든 문제 완료!
+                        playSound('fanfare');
+                        document.getElementById('quiz-panel').classList.add('hidden');
+                        document.getElementById('complete-panel').classList.remove('hidden');
+                        resetKeyboardStyles(true);
+                    }
+                }, 1200);
+            } else {
+                playSound('wrong');
+                feedbackEl.innerHTML = `<span class="text-rose-500">아쉬워요! 다시 한 번 생각해 볼까요? 🤔</span>`;
+                
+                // 입력창 흔들림 효과
+                inputEl.classList.add('animate-shake', 'border-rose-400');
+                setTimeout(() => {
+                    inputEl.classList.remove('animate-shake', 'border-rose-400');
+                }, 450);
+                inputEl.select();
+            }
+        }
+
+        // ==========================================
+        // 8. 키보드 하이라이트 및 라벨 제어 도우미
+        // ==========================================
+        function resetKeyboardStyles(showKoreanSubLabel) {
+            const specialEls = document.querySelectorAll('[data-key-id]');
+            specialEls.forEach(el => {
+                el.classList.remove('keycap-selected', 'keycap-target');
+                const keyId = el.getAttribute('data-key-id');
+                const keyInfo = TARGET_KEYS.find(k => k.id === keyId);
+                const labelEl = el.querySelector('.key-label');
+                
+                if (keyInfo && labelEl) {
+                    if (showKoreanSubLabel) {
+                        // 학습 모드: 영어와 한글 발음을 함께 표시
+                        labelEl.innerHTML = `<span>${keyInfo.english}</span><span class="block text-[10px] sm:text-xs text-sky-800 font-jua">${keyInfo.korean}</span>`;
+                    } else {
+                        // 퀴즈 모드: 퀴즈 정답을 가리기 위해 영어 표기만 표시
+                        labelEl.innerHTML = `<span>${keyInfo.english}</span>`;
+                    }
+                }
+            });
+        }
+
+        function highlightKeys(keyId, className) {
+            // Shift나 Ctrl처럼 왼쪽/오른쪽에 2개 있는 키도 모두 하이라이트
+            const matchingEls = document.querySelectorAll(`[data-key-id="${keyId}"]`);
+            matchingEls.forEach(el => {
+                el.classList.add(className);
+            });
+        }
+
+        // 페이지 로드 시 초기화
+        window.onload = function() {
+            renderKeyboard();
+            updateLearnView();
+        };
+    </script>
+</body>
+</html>
