@@ -695,9 +695,10 @@
                 if (korSpan && keyInfo) {
                     if (showKoreanLabels) {
                         korSpan.textContent = keyInfo.keycapKorean || keyInfo.korean;
-                        korSpan.classList.remove('opacity-0');
+                        korSpan.classList.remove('hidden');
                     } else {
-                        korSpan.textContent = '?';
+                        korSpan.textContent = '';
+                        korSpan.classList.add('hidden');
                     }
                 }
             });
@@ -864,6 +865,7 @@
                     const korSpan = el.querySelector('.key-kor-label');
                     if (korSpan && keyInfo) {
                         korSpan.textContent = keyInfo.keycapKorean || keyInfo.korean;
+                        korSpan.classList.remove('hidden');
                     }
                 });
 
@@ -937,7 +939,10 @@
                 const korSpan = el.querySelector('.key-kor-label');
                 if (keyId === target.id) {
                     el.classList.add('keycap-target');
-                    if (korSpan) korSpan.textContent = '?';
+                }
+                if (korSpan && !el.classList.contains('keycap-solved')) {
+                    korSpan.textContent = '';
+                    korSpan.classList.add('hidden');
                 }
             });
         }
@@ -976,7 +981,10 @@
                     el.classList.remove('keycap-target');
                     el.classList.add('keycap-solved');
                     const korSpan = el.querySelector('.key-kor-label');
-                    if (korSpan) korSpan.textContent = target.keycapKorean || target.korean;
+                    if (korSpan) {
+                        korSpan.textContent = target.keycapKorean || target.korean;
+                        korSpan.classList.remove('hidden');
+                    }
                 });
                 
                 // 입력창 잠시 비활성화 후 다음 문제로 이동
