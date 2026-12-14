@@ -84,6 +84,37 @@
         .animate-shake {
             animation: shake 0.4s ease-in-out;
         }
+
+        /* 드래그 앤 드롭 전용 스타일 */
+        .drag-chip {
+            cursor: grab;
+            touch-action: none;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        .drag-chip:active {
+            cursor: grabbing;
+            transform: scale(1.06);
+        }
+        .drag-chip-selected {
+            ring: 4px;
+            background-color: #FDE047 !important;
+            border-color: #EAB308 !important;
+            transform: scale(1.08);
+            box-shadow: 0 0 15px rgba(234, 179, 8, 0.7);
+        }
+        .drop-hover {
+            background-color: #FEF08A !important;
+            border-color: #EAB308 !important;
+            transform: scale(1.08);
+            box-shadow: 0 0 18px rgba(234, 179, 8, 0.8);
+            z-index: 20;
+        }
+        .keycap-solved {
+            background-color: #A7F3D0 !important;
+            border-color: #10B981 !important;
+            border-bottom-color: #059669 !important;
+            color: #065F46 !important;
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col items-center justify-between p-3 sm:p-6 text-slate-800">
@@ -152,41 +183,74 @@
         <!-- [2단계] 퀴즈 모드 질문 및 입력 카드 (초기에는 숨김) -->
         <section id="quiz-panel" class="hidden bg-white rounded-3xl shadow-lg p-5 sm:p-7 border-4 border-emerald-400 transition-all">
             <div class="flex flex-col items-center text-center">
-                <!-- 진행도 표시 -->
-                <div class="w-full flex items-center justify-between mb-3">
-                    <span id="quiz-progress-text" class="font-jua text-lg text-emerald-700 bg-emerald-100 px-4 py-1 rounded-full">
-                        문제 1 / 8
-                    </span>
-                    <div class="flex gap-1" id="quiz-stars">
+                <!-- 상단 진행도 및 단계 배지 -->
+                <div class="w-full flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2">
+                        <span id="quiz-step-badge" class="font-jua text-base sm:text-lg text-white bg-emerald-500 px-3.5 py-1 rounded-full shadow-sm">
+                            1단계: 끌어다 놓기 🖐️
+                        </span>
+                        <span id="quiz-progress-text" class="font-jua text-base sm:text-lg text-emerald-700 bg-emerald-100 px-3.5 py-1 rounded-full">
+                            남은 카드 11개
+                        </span>
+                    </div>
+                    <div class="flex gap-1 flex-wrap justify-end" id="quiz-stars">
                         <!-- 별 아이콘 동적 생성 -->
                     </div>
                 </div>
 
-                <!-- 문제 안내 -->
-                <h2 class="font-jua text-2xl sm:text-3xl text-slate-800 mb-2">
-                    아래 키보드에서 <span class="text-amber-500 underline decoration-wavy">노랗게 반짝이는 키</span>의 이름은 무엇일까요?
-                </h2>
-                <p id="quiz-hint" class="text-base sm:text-lg text-slate-600 mb-4 bg-amber-50 px-4 py-2 rounded-xl border border-amber-200">
-                    💡 힌트: 영어를 큰 글자(대문자)로 바꿀 때 누르는 키예요!
-                </p>
+                <!-- [퀴즈 1단계] 드래그 앤 드롭 영역 -->
+                <div id="quiz-drag-area" class="w-full flex flex-col items-center">
+                    <h2 class="font-jua text-2xl sm:text-3xl text-slate-800 mb-1">
+                        한글 이름 카드를 끌어다가 <span class="text-sky-600 underline decoration-wavy">알맞은 키보드 버튼</span> 위에 놓아주세요!
+                    </h2>
+                    <p class="text-sm sm:text-base text-slate-500 mb-3">
+                        💡 마우스로 끌어다 놓거나, 카드를 먼저 누른 뒤 키보드 버튼을 눌러도 돼요!
+                    </p>
+                    <!-- 드래그할 한글 단어 카드 모음 -->
+                    <div id="drag-chips-container" class="w-full flex flex-wrap justify-center gap-2.5 p-3.5 bg-amber-50 rounded-2xl border-2 border-amber-200 min-h-[76px]">
+                        <!-- 한글 단어 칩 동적 생성 -->
+                    </div>
+                </div>
 
-                <!-- 한글 입력 폼 -->
-                <form id="quiz-form" onsubmit="checkQuizAnswer(event)" class="w-full max-w-md flex flex-col sm:flex-row gap-3">
-                    <input 
-                        type="text" 
-                        id="quiz-input" 
-                        placeholder="한글로 적어보세요 (예: 엔터)" 
-                        autocomplete="off"
-                        class="font-jua flex-1 text-center text-2xl px-4 py-3 rounded-2xl border-4 border-emerald-300 focus:border-emerald-500 focus:outline-none bg-emerald-50/50 text-slate-800 placeholder:text-slate-400 placeholder:text-lg"
-                    >
-                    <button type="submit" class="font-jua bg-emerald-500 hover:bg-emerald-600 text-white text-2xl px-7 py-3 rounded-2xl shadow-md transition active:scale-95">
-                        확인! ✨
-                    </button>
-                </form>
+                <!-- [퀴즈 2단계] 텍스트 입력 영역 (1단계 완료 후 표시) -->
+                <div id="quiz-type-area" class="hidden w-full flex flex-col items-center">
+                    <h2 class="font-jua text-2xl sm:text-3xl text-slate-800 mb-2">
+                        아래 키보드에서 <span class="text-amber-500 underline decoration-wavy">노랗게 반짝이는 키</span>의 이름은 무엇일까요?
+                    </h2>
+                    <p id="quiz-hint" class="text-base sm:text-lg text-slate-600 mb-4 bg-amber-50 px-4 py-2 rounded-xl border border-amber-200">
+                        💡 힌트: 영어를 큰 글자(대문자)로 바꿀 때 누르는 키예요!
+                    </p>
+
+                    <!-- 한글 입력 폼 -->
+                    <form id="quiz-form" onsubmit="checkQuizAnswer(event)" class="w-full max-w-md flex flex-col sm:flex-row gap-3">
+                        <input 
+                            type="text" 
+                            id="quiz-input" 
+                            placeholder="한글로 적어보세요 (예: 엔터)" 
+                            autocomplete="off"
+                            class="font-jua flex-1 text-center text-2xl px-4 py-3 rounded-2xl border-4 border-emerald-300 focus:border-emerald-500 focus:outline-none bg-emerald-50/50 text-slate-800 placeholder:text-slate-400 placeholder:text-lg"
+                        >
+                        <button type="submit" class="font-jua bg-emerald-500 hover:bg-emerald-600 text-white text-2xl px-7 py-3 rounded-2xl shadow-md transition active:scale-95">
+                            확인! ✨
+                        </button>
+                    </form>
+                </div>
 
                 <!-- 피드백 메시지 영역 -->
                 <div id="quiz-feedback" class="h-8 mt-3 font-jua text-xl flex items-center justify-center"></div>
             </div>
+        </section>
+
+        <!-- [1단계 -> 2단계 전환 안내 모달/패널] 드래그 앤 드롭 완료 시 표시 -->
+        <section id="stage1-clear-panel" class="hidden bg-white rounded-3xl shadow-xl p-7 border-4 border-sky-400 text-center">
+            <div class="text-5xl mb-2 animate-bounce">🌟👏🌟</div>
+            <h2 class="font-jua text-2xl sm:text-3xl text-sky-600 mb-2">1단계 끌어다 놓기 성공!</h2>
+            <p class="text-base sm:text-lg text-slate-700 mb-5">
+                모든 키의 자리를 정확히 찾았어요!<br>이제 <strong>2단계: 직접 한글로 이름 적기</strong>에 도전해 볼까요?
+            </p>
+            <button onclick="startTypingStage()" class="font-jua px-7 py-3.5 bg-emerald-500 hover:bg-emerald-600 text-white text-xl sm:text-2xl rounded-2xl shadow-md transition active:scale-95">
+                2단계 글자 입력 시작하기 🚀
+            </button>
         </section>
 
         <!-- [완료 화면] 모든 문제를 맞췄을 때 표시 -->
@@ -325,10 +389,13 @@
         // 2. 앱 상태 관리 변수
         // ==========================================
         let currentMode = 'learn'; // 'learn' 또는 'quiz'
+        let quizSubStage = 'drag'; // 'drag' (1차 드래그 앤 드롭) 또는 'type' (2차 텍스트 입력)
         let currentLearnIndex = 0;
         let quizOrder = [];
         let currentQuizIndex = 0;
         let solvedCount = 0;
+        let selectedChipId = null; // 클릭/터치 보조 선택용
+        let solvedDragIds = new Set(); // 드래그 단계에서 맞춘 키 ID 목록
 
         // ==========================================
         // 3. 효과음 생성 (Tone.js 활용 - 외부 파일 불필요)
@@ -516,8 +583,10 @@
             const btnQuiz = document.getElementById('btn-mode-quiz');
             const learnPanel = document.getElementById('learn-panel');
             const quizPanel = document.getElementById('quiz-panel');
+            const stage1ClearPanel = document.getElementById('stage1-clear-panel');
             const completePanel = document.getElementById('complete-panel');
 
+            stage1ClearPanel.classList.add('hidden');
             completePanel.classList.add('hidden');
 
             if (mode === 'learn') {
@@ -579,27 +648,266 @@
                     updateLearnView();
                 }
             } else if (currentMode === 'quiz') {
-                // 퀴즈 모드에서는 입력창에 포커스를 주도록 유도
-                document.getElementById('quiz-input').focus();
+                if (quizSubStage === 'drag') {
+                    // 카드를 먼저 클릭해 선택한 상태에서 키보드를 클릭하면 매칭 처리
+                    if (selectedChipId) {
+                        evaluateDragDrop(selectedChipId, keyId);
+                    } else {
+                        const feedbackEl = document.getElementById('quiz-feedback');
+                        feedbackEl.innerHTML = '<span class="text-amber-600">위에서 한글 이름 카드를 먼저 끌어오거나 눌러주세요! 👆</span>';
+                    }
+                } else {
+                    // 텍스트 입력 퀴즈 모드에서는 입력창에 포커스
+                    document.getElementById('quiz-input').focus();
+                }
             }
         }
 
         // ==========================================
-        // 7. 2단계: 한글 이름 맞추기 퀴즈 로직
+        // 7. 2단계: 퀴즈 로직 (1차 드래그 앤 드롭 -> 2차 텍스트 입력)
         // ==========================================
         function startQuiz() {
-            // 문제 순서를 무작위로 섞기
-            quizOrder = [...TARGET_KEYS].sort(() => Math.random() - 0.5);
-            currentQuizIndex = 0;
-            solvedCount = 0;
-            renderStars();
-            showCurrentQuizQuestion();
+            // 1차 퀴즈: 드래그 앤 드롭부터 시작
+            startDragStage();
         }
 
         function restartQuiz() {
             document.getElementById('complete-panel').classList.add('hidden');
+            document.getElementById('stage1-clear-panel').classList.add('hidden');
             document.getElementById('quiz-panel').classList.remove('hidden');
-            startQuiz();
+            startDragStage();
+        }
+
+        // --- [퀴즈 1차] 드래그 앤 드롭 단계 ---
+        function startDragStage() {
+            quizSubStage = 'drag';
+            solvedDragIds.clear();
+            selectedChipId = null;
+            solvedCount = 0;
+
+            document.getElementById('quiz-step-badge').textContent = '1단계: 끌어다 놓기 🖐️';
+            document.getElementById('quiz-step-badge').className = 'font-jua text-base sm:text-lg text-white bg-sky-500 px-3.5 py-1 rounded-full shadow-sm';
+            document.getElementById('quiz-drag-area').classList.remove('hidden');
+            document.getElementById('quiz-type-area').classList.add('hidden');
+            document.getElementById('quiz-feedback').textContent = '';
+
+            // 키보드 초기화 (한글 라벨 숨김)
+            resetKeyboardStyles(false);
+            setupKeyboardDropZones();
+            renderStars();
+            renderDragChips();
+            updateDragProgress();
+        }
+
+        function renderDragChips() {
+            const container = document.getElementById('drag-chips-container');
+            const shuffled = [...TARGET_KEYS].sort(() => Math.random() - 0.5);
+
+            container.innerHTML = shuffled.map(key => {
+                const label = key.keycapKorean || key.korean;
+                return `
+                    <div 
+                        id="chip-${key.id}"
+                        draggable="true"
+                        data-chip-id="${key.id}"
+                        onclick="selectDragChip('${key.id}')"
+                        ondragstart="onChipDragStart(event, '${key.id}')"
+                        class="drag-chip font-jua text-lg sm:text-xl px-4 py-2 bg-white border-3 border-amber-400 border-b-4 rounded-2xl shadow text-slate-800 hover:bg-amber-100 select-none"
+                    >
+                        ${label}
+                    </div>
+                `;
+            }).join('');
+
+            // 모바일/태블릿 터치 드래그 지원 바인딩
+            bindTouchDragEvents();
+        }
+
+        function updateDragProgress() {
+            const remaining = TARGET_KEYS.length - solvedDragIds.size;
+            document.getElementById('quiz-progress-text').textContent = `남은 카드 ${remaining}개`;
+        }
+
+        // 클릭 선택 보조 (드래그가 서툰 초1 어린이 배려)
+        function selectDragChip(chipId) {
+            if (solvedDragIds.has(chipId)) return;
+            playSound('click');
+
+            document.querySelectorAll('.drag-chip').forEach(el => el.classList.remove('drag-chip-selected'));
+            if (selectedChipId === chipId) {
+                selectedChipId = null;
+            } else {
+                selectedChipId = chipId;
+                const chipEl = document.getElementById(`chip-${chipId}`);
+                if (chipEl) chipEl.classList.add('drag-chip-selected');
+                document.getElementById('quiz-feedback').innerHTML = '<span class="text-sky-600">이제 아래 키보드에서 알맞은 키를 눌러보세요! 👇</span>';
+            }
+        }
+
+        // HTML5 마우스 드래그 앤 드롭 핸들러
+        function onChipDragStart(event, chipId) {
+            event.dataTransfer.setData('text/plain', chipId);
+            selectedChipId = chipId;
+        }
+
+        function setupKeyboardDropZones() {
+            const specialEls = document.querySelectorAll('[data-key-id]');
+            specialEls.forEach(el => {
+                el.ondragover = (e) => {
+                    e.preventDefault();
+                    if (currentMode === 'quiz' && quizSubStage === 'drag') {
+                        el.classList.add('drop-hover');
+                    }
+                };
+                el.ondragleave = () => {
+                    el.classList.remove('drop-hover');
+                };
+                el.ondrop = (e) => {
+                    e.preventDefault();
+                    el.classList.remove('drop-hover');
+                    if (currentMode === 'quiz' && quizSubStage === 'drag') {
+                        const draggedId = e.dataTransfer.getData('text/plain') || selectedChipId;
+                        const targetKeyId = el.getAttribute('data-key-id');
+                        if (draggedId) {
+                            evaluateDragDrop(draggedId, targetKeyId);
+                        }
+                    }
+                };
+            });
+        }
+
+        // 터치 디바이스(태블릿/스마트폰) 드래그 앤 드롭 지원
+        function bindTouchDragEvents() {
+            const chips = document.querySelectorAll('.drag-chip');
+            chips.forEach(chip => {
+                let clone = null;
+                let lastHoveredKey = null;
+
+                chip.addEventListener('touchstart', (e) => {
+                    const chipId = chip.getAttribute('data-chip-id');
+                    if (solvedDragIds.has(chipId)) return;
+                    selectedChipId = chipId;
+
+                    const touch = e.touches[0];
+                    clone = chip.cloneNode(true);
+                    clone.style.position = 'fixed';
+                    clone.style.zIndex = '9999';
+                    clone.style.pointerEvents = 'none';
+                    clone.style.opacity = '0.9';
+                    clone.style.transform = 'scale(1.15)';
+                    clone.style.left = `${touch.clientX - 45}px`;
+                    clone.style.top = `${touch.clientY - 25}px`;
+                    document.body.appendChild(clone);
+                }, { passive: true });
+
+                chip.addEventListener('touchmove', (e) => {
+                    if (!clone) return;
+                    e.preventDefault();
+                    const touch = e.touches[0];
+                    clone.style.left = `${touch.clientX - 45}px`;
+                    clone.style.top = `${touch.clientY - 25}px`;
+
+                    const elemBelow = document.elementFromPoint(touch.clientX, touch.clientY);
+                    const keyEl = elemBelow ? elemBelow.closest('[data-key-id]') : null;
+
+                    if (lastHoveredKey && lastHoveredKey !== keyEl) {
+                        lastHoveredKey.classList.remove('drop-hover');
+                    }
+                    if (keyEl) {
+                        keyEl.classList.add('drop-hover');
+                        lastHoveredKey = keyEl;
+                    } else {
+                        lastHoveredKey = null;
+                    }
+                }, { passive: false });
+
+                chip.addEventListener('touchend', (e) => {
+                    if (clone) {
+                        clone.remove();
+                        clone = null;
+                    }
+                    if (lastHoveredKey) {
+                        lastHoveredKey.classList.remove('drop-hover');
+                        const targetKeyId = lastHoveredKey.getAttribute('data-key-id');
+                        const chipId = chip.getAttribute('data-chip-id');
+                        evaluateDragDrop(chipId, targetKeyId);
+                        lastHoveredKey = null;
+                    }
+                });
+            });
+        }
+
+        function evaluateDragDrop(chipId, targetKeyId) {
+            if (solvedDragIds.has(chipId)) return;
+            const feedbackEl = document.getElementById('quiz-feedback');
+            const keyInfo = TARGET_KEYS.find(k => k.id === chipId);
+
+            if (chipId === targetKeyId) {
+                // 정답!
+                playSound('correct');
+                solvedDragIds.add(chipId);
+                solvedCount++;
+                selectedChipId = null;
+                renderStars();
+                updateDragProgress();
+
+                // 카드 숨기기
+                const chipEl = document.getElementById(`chip-${chipId}`);
+                if (chipEl) {
+                    chipEl.classList.add('opacity-0', 'scale-75', 'pointer-events-none');
+                    setTimeout(() => chipEl.remove(), 200);
+                }
+
+                // 키보드 버튼에 한글 라벨 표시 및 초록색 완료 스타일 적용
+                const matchingEls = document.querySelectorAll(`[data-key-id="${targetKeyId}"]`);
+                matchingEls.forEach(el => {
+                    el.classList.add('keycap-solved');
+                    const labelEl = el.querySelector('.key-label');
+                    const subText = keyInfo.keycapKorean || keyInfo.korean;
+                    if (labelEl) {
+                        labelEl.innerHTML = `<span>${keyInfo.english}</span><span class="block text-[10px] sm:text-xs text-emerald-900 font-jua">${subText}</span>`;
+                    }
+                });
+
+                feedbackEl.innerHTML = `<span class="text-emerald-600">정답이에요! "${keyInfo.korean}" 자리를 찾았어요! 🎉</span>`;
+
+                // 11개 모두 맞췄으면 2단계 전환 안내 화면 표시
+                if (solvedDragIds.size === TARGET_KEYS.length) {
+                    setTimeout(() => {
+                        playSound('fanfare');
+                        document.getElementById('quiz-panel').classList.add('hidden');
+                        document.getElementById('stage1-clear-panel').classList.remove('hidden');
+                    }, 900);
+                }
+            } else {
+                // 오답!
+                playSound('wrong');
+                feedbackEl.innerHTML = `<span class="text-rose-500">그 자리가 아니에요! "${keyInfo.korean}" 키의 위치를 다시 찾아볼까요? 🤔</span>`;
+                const chipEl = document.getElementById(`chip-${chipId}`);
+                if (chipEl) {
+                    chipEl.classList.add('animate-shake');
+                    setTimeout(() => chipEl.classList.remove('animate-shake'), 450);
+                }
+            }
+        }
+
+        // --- [퀴즈 2차] 텍스트 입력 단계 ---
+        function startTypingStage() {
+            quizSubStage = 'type';
+            quizOrder = [...TARGET_KEYS].sort(() => Math.random() - 0.5);
+            currentQuizIndex = 0;
+            solvedCount = 0;
+
+            document.getElementById('stage1-clear-panel').classList.add('hidden');
+            document.getElementById('quiz-panel').classList.remove('hidden');
+
+            document.getElementById('quiz-step-badge').textContent = '2단계: 이름 적기 ✍️';
+            document.getElementById('quiz-step-badge').className = 'font-jua text-base sm:text-lg text-white bg-emerald-500 px-3.5 py-1 rounded-full shadow-sm';
+            document.getElementById('quiz-drag-area').classList.add('hidden');
+            document.getElementById('quiz-type-area').classList.remove('hidden');
+
+            renderStars();
+            showCurrentQuizQuestion();
         }
 
         function renderStars() {
@@ -607,9 +915,9 @@
             let html = '';
             for (let i = 0; i < TARGET_KEYS.length; i++) {
                 if (i < solvedCount) {
-                    html += '<span class="text-xl sm:text-2xl">⭐</span>';
+                    html += '<span class="text-lg sm:text-xl">⭐</span>';
                 } else {
-                    html += '<span class="text-xl sm:text-2xl opacity-25">⭐</span>';
+                    html += '<span class="text-lg sm:text-xl opacity-25">⭐</span>';
                 }
             }
             starsContainer.innerHTML = html;
@@ -690,7 +998,7 @@
         function resetKeyboardStyles(showKoreanSubLabel) {
             const specialEls = document.querySelectorAll('[data-key-id]');
             specialEls.forEach(el => {
-                el.classList.remove('keycap-selected', 'keycap-target');
+                el.classList.remove('keycap-selected', 'keycap-target', 'keycap-solved', 'drop-hover');
                 const keyId = el.getAttribute('data-key-id');
                 const keyInfo = TARGET_KEYS.find(k => k.id === keyId);
                 const labelEl = el.querySelector('.key-label');
