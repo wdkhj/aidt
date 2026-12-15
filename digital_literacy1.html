@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>1학년 디지털 역량 검사 & 나만의 캐릭터 꾸미기</title>
+  <!-- Google Fonts: 초등 1학년이 읽기 편한 둥근 폰트 (Jua, Gowun Dodum) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --font-display: 'Jua', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+      --font-body: 'Gowun Dodum', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-body);
+      background: linear-gradient(135deg, #FFF5F7 0%, #EEF6FF 50%, #F0FDF4 100%);
+      overflow-x: hidden;
+      touch-action: manipulation;
+    }
+
+    .font-display {
+      font-family: var(--font-display);
+      letter-spacing: 0.01em;
+    }
+
+    /* 좌우 흔들림 (단일 클릭 경고용) */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0) rotate(0deg); }
+      20% { transform: translateX(-7px) rotate(-2deg); }
+      40% { transform: translateX(7px) rotate(2deg); }
+      60% { transform: translateX(-5px) rotate(-1deg); }
+      80% { transform: translateX(5px) rotate(1deg); }
+    }
+    .animate-shake {
+      animation: shake 0.38s ease-in-out;
+    }
+
+    /* 통통 튀는 등장 */
+    @keyframes popIn {
+      0% { transform: scale(0.85); opacity: 0; }
+      70% { transform: scale(1.03); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* 둥실둥실 */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float {
+      animation: floatSlow 2.8s ease-in-out infinite;
+    }
+
+    /* 장착 반짝임 */
+    @keyframes sparklePop {
+      0% { transform: scale(0.94); filter: brightness(1.22); }
+      50% { transform: scale(1.03); filter: brightness(1.08); }
+      100% { transform: scale(1); filter: brightness(1); }
+    }
+    .animate-sparkle {
+      animation: sparklePop 0.38s ease-out;
+    }
+
+    /* 6x4 대칭 그리드: 총 24칸 중 중앙 4x2(8칸) = 문제 카드, 둘레 16칸 = 보기 단어 카드 */
+    .quiz-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-template-rows: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      width: 100%;
+      max-width: 1200px;
+      height: calc(100vh - 126px);
+      min-height: 450px;
+      margin: 0 auto;
+    }
+
+    .quiz-center-box {
+      grid-column: 2 / 6;
+      grid-row: 2 / 4;
+    }
+
+    @media (max-width: 860px) {
+      .quiz-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-rows: auto;
+        height: auto;
+        min-height: unset;
+        gap: 8px;
+      }
+      .quiz-center-box {
+        grid-column: 1 / -1;
+        grid-row: 1 / 2;
+        margin-bottom: 4px;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .quiz-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    /* 보기 단어 카드 */
+    .word-card {
+      transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .word-card:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 8px 18px -6px rgba(99, 102, 241, 0.3);
+    }
+    .word-card:active {
+      transform: scale(0.96);
+    }
+
+    /* 드래그 고스트 */
+    #drag-ghost {
+      position: fixed;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%) scale(1.15);
+      filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.22));
+    }
+
+    /* 드롭존 하이라이트 */
+    .drop-zone-active {
+      background-color: rgba(254, 240, 138, 0.55) !important;
+      border-color: #F59E0B !important;
+      transform: scale(1.02);
+    }
+
+    /* 축하 컨페티 */
+    .confetti-piece {
+      position: fixed;
+      width: 10px;
+      height: 10px;
+      z-index: 9998;
+      pointer-events: none;
+      border-radius: 3px;
+      animation: confettiFall 1.2s ease-out forwards;
+    }
+    @keyframes confettiFall {
+      0% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; }
+      100% { transform: translate(var(--tx), var(--ty)) rotate(var(--rot)) scale(0.5); opacity: 0; }
+    }
+  </style>
+</head>
+<body class="text-slate-800 flex flex-col h-screen overflow-y-auto lg:overflow-hidden">
+
+  <!-- 상단 고정 헤더 -->
+  <header class="w-full px-4 py-2 bg-white/85 backdrop-blur-md border-b border-pink-100 shrink-0 z-40 shadow-sm">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2 shrink-0">
+        <span class="text-2xl">🎨</span>
+        <h1 class="font-display text-lg sm:text-xl text-indigo-600">
+          1학년 디지털 역량 검사
+        </h1>
+      </div>
+
+      <!-- 진행률 표시줄 -->
+      <div id="header-progress" class="hidden flex-1 max-w-xl mx-2">
+        <div class="flex items-center justify-between text-xs sm:text-sm font-bold text-slate-700 mb-1">
+          <span id="progress-label" class="font-display text-indigo-700">문제 1 / 12</span>
+          <span id="header-part-guide" class="text-purple-600 hidden sm:inline">맞히면 [얼굴형]을 꾸밀 수 있어요!</span>
+          <span id="score-label" class="font-display text-pink-600">맞힌 개수: 0개</span>
+        </div>
+        <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
+          <div id="progress-bar" class="bg-gradient-to-r from-pink-400 via-purple-400 to-indigo-500 h-full rounded-full transition-all duration-300" style="width: 8.3%"></div>
+        </div>
+      </div>
+
+      <!-- 효과음 토글 버튼 -->
+      <button id="btn-sound" type="button" onclick="toggleSound()"
+        class="flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold text-xs sm:text-sm transition shadow-sm border border-amber-200 shrink-0">
+        <span id="sound-icon" class="text-base">🔊</span>
+        <span id="sound-text" class="hidden sm:inline font-display">소리 켜짐</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 메인 콘텐츠 영역 -->
+  <main class="flex-1 flex flex-col items-center justify-center p-2.5 sm:p-4 w-full min-h-0">
+
+    <!-- ==================== 1. 시작 화면 ==================== -->
+    <section id="screen-start" class="w-full max-w-2xl bg-white/95 rounded-3xl shadow-xl border-4 border-pink-200 p-5 sm:p-7 text-center animate-pop">
+      <div class="inline-flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-tr from-pink-200 to-amber-200 mb-3 shadow-inner animate-float">
+        <span class="text-4xl sm:text-5xl">🖱️</span>
+      </div>
+      <h2 class="font-display text-2xl sm:text-4xl text-indigo-600 mb-2">
+        디지털 역량 검사 &amp; 나만의 캐릭터 꾸미기
+      </h2>
+      <p class="text-slate-600 text-sm sm:text-base mb-5 font-bold">
+        정답 카드는 빠르게 두 번 <span class="text-pink-600">'따닥!' 더블 클릭!</span> 맞히면 드래그해서 내 캐릭터 꾸미기!
+      </p>
+
+      <!-- 간단한 게임 방법 안내 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5 text-left">
+        <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-3.5">
+          <div class="text-2xl mb-1">👆👆</div>
+          <h3 class="font-display text-lg text-sky-700 mb-1">1) 빠르게 따닥! 더블 클릭</h3>
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            총 12문제! 화면 둘레의 16개 단어 중 정답을 찾아 <strong>빠르게 두 번</strong> 눌러요. 한 번만 누르면 안 돼요!
+          </p>
+        </div>
+        <div class="bg-pink-50 border-2 border-pink-200 rounded-2xl p-3.5">
+          <div class="text-2xl mb-1">🖐️✨</div>
+          <h3 class="font-display text-lg text-pink-700 mb-1">2) 끌어다 놓기! 캐릭터 꾸미기</h3>
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            문제를 맞히면 10가지 모양 중 하나를 골라 <strong>끌어다 놓아</strong> 내 캐릭터를 꾸며요!
+          </p>
+        </div>
+      </div>
+
+      <!-- 학생 이름 입력칸 (선택 입력, 미입력 시 '멋진 친구') -->
+      <div class="max-w-xs mx-auto mb-5">
+        <label for="student-name" class="block font-display text-lg text-slate-700 mb-1.5">
+          내 이름을 적어주세요 (안 적어도 괜찮아요!)
+        </label>
+        <input id="student-name" type="text" maxlength="12" placeholder="예: 김하늘"
+          onkeydown="if (event.key === 'Enter') { event.preventDefault(); startGame(); }"
+          class="w-full px-4 py-2.5 text-center text-lg font-bold rounded-2xl border-2 border-indigo-200 focus:border-indigo-500 focus:outline-none bg-indigo-50/40 transition" />
+      </div>
+
+      <!-- 시작 버튼 -->
+      <button type="button" onclick="startGame()"
+        class="font-display text-2xl px-10 py-3.5 rounded-full bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 hover:from-pink-600 hover:to-indigo-600 text-white shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 active:scale-95 transition">
+        🚀 검사 시작하기!
+      </button>
+    </section>
+
+    <!-- ==================== 2. 퀴즈 화면 (6x4 대칭 그리드) ==================== -->
+    <section id="screen-quiz" class="hidden w-full flex-col items-center justify-center">
+      <!-- 단일 클릭 안내 말풍선 -->
+      <div class="h-10 flex items-center justify-center mb-1.5 w-full max-w-2xl shrink-0">
+        <div id="quiz-toast" class="hidden px-5 py-1.5 rounded-full bg-amber-400 text-slate-900 font-display text-sm sm:text-base shadow-md border-2 border-white animate-pop">
+          💬 빠르게 두 번(따닥!) 눌러주세요!
+        </div>
+      </div>
+
+      <!-- 16개 보기 단어 + 중앙 4x2 문제 카드 -->
+      <div id="quiz-grid" class="quiz-grid"></div>
+    </section>
+
+    <!-- ==================== 3. 드래그 앤 드롭 캐릭터 꾸미기 화면 ==================== -->
+    <section id="screen-customize" ondblclick="event.preventDefault(); event.stopPropagation();"
+      class="hidden w-full max-w-5xl bg-white/95 rounded-3xl shadow-xl border-4 border-purple-200 p-4 sm:p-5 animate-pop">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3 pb-2.5 border-b-2 border-purple-100">
+        <div>
+          <span id="custom-step-badge" class="inline-block px-3 py-0.5 rounded-full bg-purple-100 text-purple-700 font-display text-sm mb-1">
+            1단계 / 12단계 꾸미기
+          </span>
+          <h2 id="custom-title" class="font-display text-xl sm:text-2xl text-indigo-700">
+            딩동댕! 이제 [얼굴형]을 꾸며볼까요?
+          </h2>
+        </div>
+        <div id="custom-hint-toast" class="px-3.5 py-2 rounded-2xl bg-sky-100 text-sky-800 font-bold text-xs sm:text-sm border border-sky-200 transition">
+          🖐️ 마음에 드는 모양을 <strong>꾹 눌러서</strong> 캐릭터 위로 끌어다 놓아보세요!
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+        <!-- 왼쪽: 캐릭터 캔버스 & 드롭존 -->
+        <div class="lg:col-span-5 flex flex-col items-center">
+          <div id="character-drop-zone"
+            class="relative w-full max-w-[290px] sm:max-w-[310px] aspect-square rounded-3xl border-4 border-dashed border-purple-300 bg-gradient-to-b from-purple-50/70 to-pink-50/70 flex items-center justify-center p-2 transition-all duration-200 shadow-inner">
+            <svg id="character-svg" viewBox="0 0 300 300" class="w-full h-full drop-shadow-md" xmlns="http://www.w3.org/2000/svg"></svg>
+            <div class="absolute bottom-2.5 px-3 py-1 rounded-full bg-white/90 text-purple-700 font-display text-xs shadow border border-purple-200 pointer-events-none">
+              여기에 쏙! 끌어다 놓아요
+            </div>
+          </div>
+
+          <button id="btn-custom-done" type="button" onclick="finishCustomizeStep()" disabled
+            class="mt-3 w-full max-w-[310px] font-display text-lg sm:text-xl py-3 px-5 rounded-2xl bg-slate-300 text-slate-500 cursor-not-allowed transition shadow">
+            모양을 먼저 끌어다 놓으세요!
+          </button>
+        </div>
+
+        <!-- 오른쪽: 10가지 파츠 팔레트 -->
+        <div class="lg:col-span-7">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="font-display text-base sm:text-lg text-slate-700">🎨 10가지 모양 중에서 골라 끌어보세요!</h3>
+            <span class="text-xs font-bold text-purple-600 bg-purple-50 px-2.5 py-1 rounded-full">다른 모양으로 바꿀 수 있어요</span>
+          </div>
+          <div id="parts-palette" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. 최종 결과 리포트 화면 ==================== -->
+    <section id="screen-result" class="hidden w-full max-w-5xl bg-white/95 rounded-3xl shadow-2xl border-4 border-amber-200 p-4 sm:p-6 animate-pop max-h-[calc(100vh-80px)] overflow-y-auto">
+      <div class="text-center mb-4">
+        <div class="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-amber-100 text-amber-800 font-display text-base mb-1.5 border border-amber-300">
+          <span id="result-badge-emoji">🏆</span>
+          <span id="result-badge-title">디지털 마스터!</span>
+        </div>
+        <h2 class="font-display text-2xl sm:text-3xl text-indigo-600">
+          <span id="result-student-name">멋진 친구</span>의 디지털 역량 리포트
+        </h2>
+        <p id="result-praise-msg" class="text-sm sm:text-base font-bold text-pink-600 mt-0.5"></p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+        <!-- 완성된 캐릭터 큰 미리보기 & PNG 저장 -->
+        <div class="md:col-span-4 flex flex-col items-center">
+          <div class="w-full max-w-[270px] aspect-square rounded-3xl border-4 border-amber-300 bg-white shadow-lg p-1.5 flex items-center justify-center">
+            <svg id="final-character-svg" viewBox="0 0 300 300" class="w-full h-full" xmlns="http://www.w3.org/2000/svg"></svg>
+          </div>
+          <button type="button" onclick="downloadCharacterPNG()"
+            class="mt-3 w-full max-w-[270px] font-display text-lg py-2.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-500 hover:to-teal-600 text-white shadow-md transition">
+            📸 캐릭터 이미지 저장 (PNG)
+          </button>
+        </div>
+
+        <!-- 역량 통계 & 12문제 O/X 요약 -->
+        <div class="md:col-span-8 flex flex-col gap-3">
+          <div class="grid grid-cols-3 gap-2.5 text-center">
+            <div class="bg-indigo-50 border-2 border-indigo-200 rounded-2xl p-2.5">
+              <div class="text-xs font-bold text-indigo-600 mb-0.5">맞힌 문제 수</div>
+              <div id="stat-score" class="font-display text-2xl text-indigo-800">0 / 12</div>
+            </div>
+            <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-2.5">
+              <div class="text-xs font-bold text-sky-600 mb-0.5">더블 클릭 성공</div>
+              <div id="stat-dblclick" class="font-display text-2xl text-sky-800">0회</div>
+            </div>
+            <div class="bg-pink-50 border-2 border-pink-200 rounded-2xl p-2.5">
+              <div class="text-xs font-bold text-pink-600 mb-0.5">드래그 앤 드롭</div>
+              <div id="stat-dragdrop" class="font-display text-2xl text-pink-800">0회</div>
+            </div>
+          </div>
+
+          <!-- 12문제별 O/X 요약 -->
+          <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-3">
+            <h3 class="font-display text-base text-slate-700 mb-2">📋 12문제별 O / X 결과 요약</h3>
+            <div id="result-steps-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-2"></div>
+          </div>
+
+          <button type="button" onclick="restartGame()"
+            class="w-full font-display text-xl py-3 px-6 rounded-2xl bg-gradient-to-r from-pink-500 to-indigo-500 hover:from-pink-600 hover:to-indigo-600 text-white shadow-lg transition">
+            🔄 다시 도전하기
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 중앙 피드백 모달 (정답/오답 안내, alert 미사용) -->
+  <div id="feedback-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl border-4 border-pink-200 max-w-md w-full p-6 text-center animate-pop">
+      <div id="feedback-emoji" class="text-6xl mb-2">🎉</div>
+      <h3 id="feedback-title" class="font-display text-3xl text-indigo-600 mb-2">딩동댕! 정답이에요!</h3>
+      <p id="feedback-desc" class="text-slate-600 text-base sm:text-lg font-bold mb-5 break-keep"></p>
+      <button id="feedback-btn" type="button"
+        class="font-display text-xl px-8 py-3 rounded-full bg-indigo-500 hover:bg-indigo-600 text-white shadow-md transition">
+        다음으로 가기
+      </button>
+    </div>
+  </div>
+
+  <!-- 드래그 고스트 -->
+  <div id="drag-ghost" class="hidden w-24 h-24 rounded-2xl bg-white/95 border-2 border-purple-400 p-1 flex items-center justify-center"></div>
+
+  <script>
+    /* =====================================================================
+       1. Web Audio API 효과음 시스템 (외부 오디오 파일 없음)
+       ===================================================================== */
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
+      document.getElementById('sound-text').textContent = soundEnabled ? '소리 켜짐' : '소리 꺼짐';
+    }
+
+    function playTone(freq, duration, type = 'sine', offset = 0, gainVal = 0.15) {
+      if (!soundEnabled) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime + offset;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(gainVal, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration);
+    }
+
+    function playSoundCorrect() {
+      playTone(523.25, 0.12, 'triangle', 0, 0.18);
+      playTone(659.25, 0.12, 'triangle', 0.09, 0.18);
+      playTone(783.99, 0.12, 'triangle', 0.18, 0.18);
+      playTone(1046.50, 0.28, 'triangle', 0.27, 0.2);
+    }
+
+    function playSoundWrong() {
+      playTone(340, 0.18, 'sine', 0, 0.14);
+      playTone(270, 0.32, 'sine', 0.16, 0.14);
+    }
+
+    function playSoundHint() {
+      playTone(460, 0.08, 'sine', 0, 0.12);
+      playTone(580, 0.1, 'sine', 0.07, 0.12);
+    }
+
+    function playSoundDrop() {
+      if (!soundEnabled) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(360, now);
+      osc.frequency.exponentialRampToValueAtTime(920, now + 0.14);
+      gain.gain.setValueAtTime(0.2, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.17);
+    }
+
+    function playSoundFanfare() {
+      const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+      const times = [0, 0.11, 0.22, 0.33, 0.48, 0.62];
+      const durs  = [0.11, 0.11, 0.11, 0.15, 0.11, 0.42];
+      notes.forEach((n, i) => playTone(n, durs[i], 'triangle', times[i], 0.18));
+    }
+
+    /* =====================================================================
+       2. 16개 보기 단어 (정답 12개 + 오답 4개) & 총 12문제 데이터
+       ===================================================================== */
+    const ALL_WORDS = [
+      // 정답 12개
+      { word: '마우스', emoji: '🖱️' },
+      { word: '키보드', emoji: '⌨️' },
+      { word: '모니터', emoji: '🖥️' },
+      { word: '스페이스바', emoji: '␣' },
+      { word: '백스페이스', emoji: '⌫' },
+      { word: '엔터', emoji: '↵' },
+      { word: '한/영 키', emoji: '🌐' },
+      { word: '시프트', emoji: '⇧' },
+      { word: '더블 클릭', emoji: '👆' },
+      { word: '드래그 앤 드롭', emoji: '🖐️' },
+      { word: '웹브라우저', emoji: '🧭' },
+      { word: '스피커', emoji: '🔊' },
+      // 오답 4개
+      { word: '프린터', emoji: '🖨️' },
+      { word: '카메라', emoji: '📷' },
+      { word: '마이크', emoji: '🎤' },
+      { word: '태블릿', emoji: '📱' }
+    ];
+
+    const QUESTIONS = [
+      { stepName: '얼굴형', partKey: 'face', answer: '마우스', question: "손으로 잡고 움직여서 화면의 화살표를 옮기거나 버튼을 누르는 기기는?" },
+      { stepName: '눈', partKey: 'eyes', answer: '키보드', question: "글자나 숫자를 쳐서 컴퓨터에 넣을 때 쓰는 대표적인 입력장치는 무엇일까요?" },
+      { stepName: '눈썹', partKey: 'brows', answer: '모니터', question: "컴퓨터로 그림을 그리거나 영상을 볼 때 화면을 보여주는 기기는?" },
+      { stepName: '코', partKey: 'nose', answer: '스페이스바', question: "글자를 쓸 때 단어와 단어 사이를 한 칸 띄어쓰기할 때 누르는 길쭉한 키는?" },
+      { stepName: '입', partKey: 'mouth', answer: '백스페이스', question: "글자를 잘못 썼을 때 바로 앞의 글자를 지울 때 누르는 키는?" },
+      { stepName: '볼터치', partKey: 'blush', answer: '엔터', question: "글자를 쓰다가 다음 줄로 넘어가거나 '확인!' 하고 실행할 때 누르는 키는?" },
+      { stepName: '머리카락', partKey: 'hair', answer: '한/영 키', question: "한글을 쓰다가 영어 알파벳으로 바꾸고 싶을 때 누르는 키는?" },
+      { stepName: '모자', partKey: 'hat', answer: '시프트', question: "쌍자음(ㄲ, ㄸ, ㅃ)이나 키보드 위쪽 기호를 쓸 때 함께 꾹 누르는 키는?" },
+      { stepName: '옷', partKey: 'outfit', answer: '더블 클릭', question: "마우스 왼쪽 버튼을 '따닥!' 하고 빠르게 두 번 누르는 동작은?" },
+      { stepName: '액세서리', partKey: 'accessory', answer: '드래그 앤 드롭', question: "마우스 왼쪽 버튼을 꾹 누른 채로 끌어다가 원하는 곳에 놓는 동작은?" },
+      { stepName: '꾸미기 스티커', partKey: 'sticker', answer: '웹브라우저', question: "크롬이나 엣지처럼, 인터넷에 들어가서 여러 누리집(웹사이트)을 볼 수 있게 해주는 프로그램은?" },
+      { stepName: '배경', partKey: 'bg', answer: '스피커', question: "컴퓨터에서 나오는 음악이나 동화 소리를 귀로 들 수 있게 해주는 기기는?" }
+    ];
+
+    /* =====================================================================
+       3. 12단계 x 10가지 캐릭터 SVG 파츠 (총 120종)
+       ===================================================================== */
+    const PARTS_DATA = {
+      // 1단계: 얼굴형
+      face: [
+        { name: '둥근 얼굴', svg: `<circle cx="76" cy="144" r="15" fill="#FFE8D6" stroke="#F3C6A5" stroke-width="2.5"/><circle cx="224" cy="144" r="15" fill="#FFE8D6" stroke="#F3C6A5" stroke-width="2.5"/><circle cx="150" cy="144" r="72" fill="#FFE8D6" stroke="#F3C6A5" stroke-width="3"/>` },
+        { name: '계란형', svg: `<circle cx="84" cy="144" r="14" fill="#FFE8D6" stroke="#F3C6A5" stroke-width="2.5"/><circle cx="216" cy="144" r="14" fill="#FFE8D6" stroke="#F3C6A5" stroke-width="2.5"/><ellipse cx="150" cy="144" rx="64" ry="76" fill="#FFE8D6" stroke="#F3C6A5" stroke-width="3"/>` },
+        { name: '통통 볼', svg: `<circle cx="74" cy="142" r="14" fill="#FFE8D6" stroke="#F3C6A5" stroke-width="2.5"/><circle cx="226" cy="142" r="14" fill="#FFE8D6" stroke="#F3C6A5" stroke-width="2.5"/><path d="M150 74 C196 74 220 108 224 148 C228 190 194 216 150 216 C106 216 72 190 76 148 C80 108 104 74 150 74 Z" fill="#FFE8D6" stroke="#F3C6A5" stroke-width="3"/>` },
+        { name: '곰돌이 귀', svg: `<circle cx="94" cy="86" r="24" fill="#FDE68A" stroke="#D97706" stroke-width="3"/><circle cx="94" cy="86" r="12" fill="#FDBA74"/><circle cx="206" cy="86" r="24" fill="#FDE68A" stroke="#D97706" stroke-width="3"/><circle cx="206" cy="86" r="12" fill="#FDBA74"/><circle cx="150" cy="146" r="70" fill="#FEF3C7" stroke="#D97706" stroke-width="3"/>` },
+        { name: '토끼 귀', svg: `<ellipse cx="114" cy="64" rx="15" ry="38" transform="rotate(-12 114 64)" fill="#FFF" stroke="#CBD5E1" stroke-width="3"/><ellipse cx="114" cy="66" rx="7" ry="24" transform="rotate(-12 114 66)" fill="#FDA4AF"/><ellipse cx="186" cy="64" rx="15" ry="38" transform="rotate(12 186 64)" fill="#FFF" stroke="#CBD5E1" stroke-width="3"/><ellipse cx="186" cy="66" rx="7" ry="24" transform="rotate(12 186 66)" fill="#FDA4AF"/><circle cx="150" cy="146" r="70" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="3"/>` },
+        { name: '고양이 귀', svg: `<polygon points="86,120 96,62 138,94" fill="#FFEDD5" stroke="#FB923C" stroke-width="3" stroke-linejoin="round"/><polygon points="96,110 102,76 126,96" fill="#FDA4AF"/><polygon points="214,120 204,62 162,94" fill="#FFEDD5" stroke="#FB923C" stroke-width="3" stroke-linejoin="round"/><polygon points="204,110 198,76 174,96" fill="#FDA4AF"/><ellipse cx="150" cy="148" rx="72" ry="66" fill="#FFEDD5" stroke="#FB923C" stroke-width="3"/>` },
+        { name: '강아지 귀', svg: `<ellipse cx="76" cy="146" rx="22" ry="44" transform="rotate(14 76 146)" fill="#D97706" stroke="#92400E" stroke-width="3"/><ellipse cx="224" cy="146" rx="22" ry="44" transform="rotate(-14 224 146)" fill="#D97706" stroke="#92400E" stroke-width="3"/><circle cx="150" cy="146" r="70" fill="#FEF3C7" stroke="#D97706" stroke-width="3"/>` },
+        { name: '별 얼굴', svg: `<polygon points="150,58 176,104 228,112 190,150 200,204 150,180 100,204 110,150 72,112 124,104" fill="#FEF08A" stroke="#EAB308" stroke-width="3" stroke-linejoin="round"/>` },
+        { name: '하트 얼굴', svg: `<path d="M150 218 C92 190 74 148 76 112 C78 78 118 68 150 92 C182 68 222 78 224 112 C226 148 208 190 150 218 Z" fill="#FFE4E6" stroke="#FDA4AF" stroke-width="3"/>` },
+        { name: '구름 얼굴', svg: `<g fill="#E0F2FE" stroke="#7DD3FC" stroke-width="3"><circle cx="96" cy="144" r="34"/><circle cx="204" cy="144" r="34"/><circle cx="118" cy="102" r="36"/><circle cx="182" cy="102" r="36"/><circle cx="122" cy="184" r="34"/><circle cx="178" cy="184" r="34"/></g><circle cx="150" cy="144" r="64" fill="#E0F2FE"/>` }
+      ],
+
+      // 2단계: 눈
+      eyes: [
+        { name: '동글이 눈', svg: `<circle cx="118" cy="134" r="10" fill="#2D2A32"/><circle cx="182" cy="134" r="10" fill="#2D2A32"/><circle cx="114" cy="130" r="3.5" fill="#FFF"/><circle cx="178" cy="130" r="3.5" fill="#FFF"/>` },
+        { name: '반짝 별눈', svg: `<circle cx="118" cy="134" r="11" fill="#312E81"/><circle cx="182" cy="134" r="11" fill="#312E81"/><path d="M118 127 L120 132 L125 134 L120 136 L118 141 L116 136 L111 134 L116 132 Z" fill="#FDE047"/><path d="M182 127 L184 132 L189 134 L184 136 L182 141 L180 136 L175 134 L180 132 Z" fill="#FDE047"/>` },
+        { name: '방긋 웃음눈', svg: `<path d="M106 137 Q118 122 130 137" fill="none" stroke="#2D2A32" stroke-width="5" stroke-linecap="round"/><path d="M170 137 Q182 122 194 137" fill="none" stroke="#2D2A32" stroke-width="5" stroke-linecap="round"/>` },
+        { name: '윙크 눈', svg: `<circle cx="118" cy="134" r="10" fill="#2D2A32"/><circle cx="115" cy="130" r="3" fill="#FFF"/><path d="M170 134 Q182 124 194 134" fill="none" stroke="#2D2A32" stroke-width="5" stroke-linecap="round"/>` },
+        { name: '하트 눈', svg: `<path d="M118 143 C118 143 106 135 106 128 C106 123 112 122 118 128 C124 122 130 123 130 128 C130 135 118 143 118 143 Z" fill="#F43F5E"/><path d="M182 143 C182 143 170 135 170 128 C170 123 176 122 182 128 C188 122 194 123 194 128 C194 135 182 143 182 143 Z" fill="#F43F5E"/>` },
+        { name: '속눈썹 눈', svg: `<circle cx="118" cy="135" r="9.5" fill="#2D2A32"/><circle cx="182" cy="135" r="9.5" fill="#2D2A32"/><circle cx="115" cy="131" r="3" fill="#FFF"/><circle cx="179" cy="131" r="3" fill="#FFF"/><path d="M107 127 L102 122 M113 124 L110 118 M193 127 L198 122 M187 124 L190 118" stroke="#2D2A32" stroke-width="3" stroke-linecap="round"/>` },
+        { name: '파란 눈', svg: `<circle cx="118" cy="134" r="11" fill="#2563EB"/><circle cx="182" cy="134" r="11" fill="#2563EB"/><circle cx="118" cy="134" r="5" fill="#1E3A8A"/><circle cx="182" cy="134" r="5" fill="#1E3A8A"/><circle cx="114" cy="130" r="3" fill="#FFF"/><circle cx="178" cy="130" r="3" fill="#FFF"/>` },
+        { name: '초록 눈', svg: `<circle cx="118" cy="134" r="11" fill="#10B981"/><circle cx="182" cy="134" r="11" fill="#10B981"/><circle cx="118" cy="134" r="5" fill="#065F46"/><circle cx="182" cy="134" r="5" fill="#065F46"/><circle cx="114" cy="130" r="3" fill="#FFF"/><circle cx="178" cy="130" r="3" fill="#FFF"/>` },
+        { name: '졸린 눈', svg: `<path d="M106 134 L130 134" stroke="#2D2A32" stroke-width="4" stroke-linecap="round"/><path d="M170 134 L194 134" stroke="#2D2A32" stroke-width="4" stroke-linecap="round"/><path d="M110 134 A8 8 0 0 0 126 134" fill="#2D2A32"/><path d="M174 134 A8 8 0 0 0 190 134" fill="#2D2A32"/>` },
+        { name: '깜짝 눈', svg: `<circle cx="118" cy="134" r="13" fill="#FFF" stroke="#2D2A32" stroke-width="3"/><circle cx="182" cy="134" r="13" fill="#FFF" stroke="#2D2A32" stroke-width="3"/><circle cx="118" cy="134" r="5" fill="#2D2A32"/><circle cx="182" cy="134" r="5" fill="#2D2A32"/>` }
+      ],
+
+      // 3단계: 눈썹
+      brows: [
+        { name: '둥근 눈썹', svg: `<path d="M104 114 Q118 106 132 114" fill="none" stroke="#451A03" stroke-width="4.5" stroke-linecap="round"/><path d="M168 114 Q182 106 196 114" fill="none" stroke="#451A03" stroke-width="4.5" stroke-linecap="round"/>` },
+        { name: '일자 눈썹', svg: `<line x1="104" y1="113" x2="132" y2="113" stroke="#292524" stroke-width="5" stroke-linecap="round"/><line x1="168" y1="113" x2="196" y2="113" stroke="#292524" stroke-width="5" stroke-linecap="round"/>` },
+        { name: '굵은 눈썹', svg: `<rect x="102" y="108" width="32" height="10" rx="5" fill="#1E293B"/><rect x="166" y="108" width="32" height="10" rx="5" fill="#1E293B"/>` },
+        { name: '순둥 눈썹', svg: `<path d="M104 117 L130 110" stroke="#78350F" stroke-width="4.5" stroke-linecap="round"/><path d="M196 117 L170 110" stroke="#78350F" stroke-width="4.5" stroke-linecap="round"/>` },
+        { name: '씩씩 눈썹', svg: `<path d="M104 109 L132 116" stroke="#1E293B" stroke-width="5" stroke-linecap="round"/><path d="M196 109 L168 116" stroke="#1E293B" stroke-width="5" stroke-linecap="round"/>` },
+        { name: '동글 점눈썹', svg: `<circle cx="118" cy="112" r="5" fill="#451A03"/><circle cx="182" cy="112" r="5" fill="#451A03"/>` },
+        { name: '갈매기 눈썹', svg: `<path d="M104 115 L118 107 L132 115" fill="none" stroke="#451A03" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M168 115 L182 107 L196 115" fill="none" stroke="#451A03" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>` },
+        { name: '분홍 눈썹', svg: `<path d="M105 113 Q118 107 131 113" fill="none" stroke="#EC4899" stroke-width="4.5" stroke-linecap="round"/><path d="M169 113 Q182 107 195 113" fill="none" stroke="#EC4899" stroke-width="4.5" stroke-linecap="round"/>` },
+        { name: '노란 눈썹', svg: `<path d="M105 113 Q118 107 131 113" fill="none" stroke="#EAB308" stroke-width="5" stroke-linecap="round"/><path d="M169 113 Q182 107 195 113" fill="none" stroke="#EAB308" stroke-width="5" stroke-linecap="round"/>` },
+        { name: '물결 눈썹', svg: `<path d="M104 114 Q111 108 118 114 Q125 120 132 114" fill="none" stroke="#451A03" stroke-width="3.5" stroke-linecap="round"/><path d="M168 114 Q175 108 182 114 Q189 120 196 114" fill="none" stroke="#451A03" stroke-width="3.5" stroke-linecap="round"/>` }
+      ],
+
+      // 4단계: 코
+      nose: [
+        { name: '단추 코', svg: `<circle cx="150" cy="152" r="4.5" fill="#E09F7D"/>` },
+        { name: '루돌프 코', svg: `<circle cx="150" cy="152" r="8" fill="#EF4444"/><circle cx="147" cy="149" r="2.5" fill="#FCA5A5"/>` },
+        { name: '세모 코', svg: `<polygon points="150,145 144,156 156,156" fill="#D97757"/>` },
+        { name: '고양이 코', svg: `<polygon points="145,149 155,149 150,156" fill="#F472B6"/>` },
+        { name: '돼지 코', svg: `<ellipse cx="150" cy="153" rx="10" ry="7" fill="#F9A8D4" stroke="#DB2777" stroke-width="1.5"/><circle cx="146" cy="153" r="2" fill="#9D174D"/><circle cx="154" cy="153" r="2" fill="#9D174D"/>` },
+        { name: '곰돌이 코', svg: `<ellipse cx="150" cy="152" rx="8" ry="6" fill="#451A03"/><ellipse cx="148" cy="150" rx="2.5" ry="1.5" fill="#FFF" opacity="0.6"/>` },
+        { name: '살짝 L코', svg: `<path d="M150 145 L147 155 L154 155" fill="none" stroke="#C27D5A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>` },
+        { name: '하트 코', svg: `<path d="M150 157 C150 157 143 152 143 148 C143 146 146 145 150 149 C154 145 157 146 157 148 C157 152 150 157 150 157 Z" fill="#FB7185"/>` },
+        { name: '별 코', svg: `<path d="M150 144 L152 150 L158 150 L153 154 L155 160 L150 156 L145 160 L147 154 L142 150 L148 150 Z" fill="#F59E0B"/>` },
+        { name: '동글 콧구멍', svg: `<circle cx="146" cy="153" r="2" fill="#A16244"/><circle cx="154" cy="153" r="2" fill="#A16244"/>` }
+      ],
+
+      // 5단계: 입
+      mouth: [
+        { name: '활짝 웃음', svg: `<path d="M132 170 Q150 192 168 170 Z" fill="#F43F5E" stroke="#2D2A32" stroke-width="3" stroke-linejoin="round"/><path d="M140 181 Q150 176 160 181" fill="#FDA4AF"/>` },
+        { name: '미소 입', svg: `<path d="M134 172 Q150 186 166 172" fill="none" stroke="#2D2A32" stroke-width="4" stroke-linecap="round"/>` },
+        { name: '고양이 입', svg: `<path d="M134 174 Q142 182 150 174 Q158 182 166 174" fill="none" stroke="#2D2A32" stroke-width="4" stroke-linecap="round"/>` },
+        { name: '메롱 입', svg: `<path d="M134 171 Q150 182 166 171" fill="none" stroke="#2D2A32" stroke-width="4" stroke-linecap="round"/><path d="M144 177 C144 190 156 190 156 177 Z" fill="#FB7185" stroke="#2D2A32" stroke-width="2.5"/>` },
+        { name: '오~ 놀란입', svg: `<ellipse cx="150" cy="176" rx="8" ry="10" fill="#F43F5E" stroke="#2D2A32" stroke-width="3"/>` },
+        { name: '이빨 활짝', svg: `<path d="M132 169 Q150 191 168 169 Z" fill="#FFF" stroke="#2D2A32" stroke-width="3" stroke-linejoin="round"/><line x1="136" y1="175" x2="164" y2="175" stroke="#CBD5E1" stroke-width="2"/>` },
+        { name: '새침 뽀뽀입', svg: `<path d="M144 171 Q152 174 146 177 Q152 180 144 183" fill="none" stroke="#E11D48" stroke-width="3.5" stroke-linecap="round"/>` },
+        { name: '히죽 웃음', svg: `<path d="M136 175 Q154 184 168 169" fill="none" stroke="#2D2A32" stroke-width="4" stroke-linecap="round"/>` },
+        { name: '하트 입술', svg: `<path d="M150 182 C150 182 138 176 138 171 C138 167 144 167 150 172 C156 167 162 167 162 171 C162 176 150 182 150 182 Z" fill="#EC4899"/>` },
+        { name: '물결 입', svg: `<path d="M134 176 Q142 170 150 176 Q158 182 166 176" fill="none" stroke="#2D2A32" stroke-width="4" stroke-linecap="round"/>` }
+      ],
+
+      // 6단계: 볼터치
+      blush: [
+        { name: '분홍 동글', svg: `<ellipse cx="98" cy="158" rx="14" ry="8" fill="#FDA4AF" opacity="0.75"/><ellipse cx="202" cy="158" rx="14" ry="8" fill="#FDA4AF" opacity="0.75"/>` },
+        { name: '복숭아 볼', svg: `<circle cx="98" cy="158" r="12" fill="#FDBA74" opacity="0.75"/><circle cx="202" cy="158" r="12" fill="#FDBA74" opacity="0.75"/>` },
+        { name: '빗금 부끄', svg: `<g stroke="#FB7185" stroke-width="3" stroke-linecap="round"><line x1="90" y1="162" x2="96" y2="152"/><line x1="98" y1="162" x2="104" y2="152"/><line x1="196" y1="162" x2="202" y2="152"/><line x1="204" y1="162" x2="210" y2="152"/></g>` },
+        { name: '하트 볼', svg: `<path d="M98 164 C98 164 88 158 88 154 C88 151 93 150 98 155 C103 150 108 151 108 154 C108 158 98 164 98 164 Z" fill="#F472B6" opacity="0.85"/><path d="M202 164 C202 164 192 158 192 154 C192 151 197 150 202 155 C207 150 212 151 212 154 C212 158 202 164 202 164 Z" fill="#F472B6" opacity="0.85"/>` },
+        { name: '별 스티커', svg: `<path d="M98 150 L100 156 L106 156 L101 160 L103 166 L98 162 L93 166 L95 160 L90 156 L96 156 Z" fill="#FACC15"/><path d="M202 150 L204 156 L210 156 L205 160 L207 166 L202 162 L197 166 L199 160 L194 156 L200 156 Z" fill="#FACC15"/>` },
+        { name: '주근깨', svg: `<g fill="#D97706" opacity="0.7"><circle cx="94" cy="156" r="2"/><circle cx="101" cy="159" r="2"/><circle cx="106" cy="155" r="2"/><circle cx="194" cy="155" r="2"/><circle cx="199" cy="159" r="2"/><circle cx="206" cy="156" r="2"/></g>` },
+        { name: '반창고', svg: `<rect x="86" y="152" width="24" height="10" rx="4" transform="rotate(-12 98 157)" fill="#FDE68A" stroke="#D97706" stroke-width="1.5"/><rect x="94" y="152" width="8" height="10" transform="rotate(-12 98 157)" fill="#FEF3C7"/>` },
+        { name: '무지개 볼', svg: `<path d="M88 160 Q98 150 108 160" fill="none" stroke="#F43F5E" stroke-width="3"/><path d="M90 162 Q98 154 106 162" fill="none" stroke="#FACC15" stroke-width="3"/><path d="M192 160 Q202 150 212 160" fill="none" stroke="#38BDF8" stroke-width="3"/><path d="M194 162 Q202 154 210 162" fill="none" stroke="#4ADE80" stroke-width="3"/>` },
+        { name: '고양이 수염', svg: `<g stroke="#475569" stroke-width="2.5" stroke-linecap="round"><line x1="82" y1="154" x2="102" y2="157"/><line x1="82" y1="162" x2="102" y2="162"/><line x1="198" y1="157" x2="218" y2="154"/><line x1="198" y1="162" x2="218" y2="162"/></g>` },
+        { name: '보라 반짝이', svg: `<ellipse cx="98" cy="158" rx="13" ry="7" fill="#C084FC" opacity="0.55"/><ellipse cx="202" cy="158" rx="13" ry="7" fill="#C084FC" opacity="0.55"/>` }
+      ],
+
+      // 7단계: 머리카락
+      hair: [
+        { name: '단발 머리', svg: `<path d="M72 155 C70 85 110 62 150 62 C190 62 230 85 228 155 L220 190 L205 182 L205 112 C180 96 120 96 95 112 L95 182 L80 190 Z" fill="#451A03"/>` },
+        { name: '바가지 머리', svg: `<path d="M76 132 C76 74 110 58 150 58 C190 58 224 74 224 132 C205 106 95 106 76 132 Z" fill="#292524"/>` },
+        { name: '양갈래 머리', svg: `<circle cx="72" cy="140" r="24" fill="#92400E"/><circle cx="228" cy="140" r="24" fill="#92400E"/><path d="M78 128 C78 74 112 60 150 60 C188 60 222 74 222 128 C198 102 102 102 78 128 Z" fill="#92400E"/>` },
+        { name: '뾰족 스포츠', svg: `<path d="M78 124 L88 82 L112 94 L128 58 L150 84 L172 58 L188 94 L212 82 L222 124 C196 100 104 100 78 124 Z" fill="#1E293B"/>` },
+        { name: '곱슬 브로콜리', svg: `<g fill="#78350F"><circle cx="90" cy="94" r="22"/><circle cx="120" cy="74" r="24"/><circle cx="150" cy="68" r="25"/><circle cx="180" cy="74" r="24"/><circle cx="210" cy="94" r="22"/></g>` },
+        { name: '노란 단발', svg: `<path d="M74 150 C72 82 110 62 150 62 C190 62 228 82 226 150 L218 186 L204 178 L204 110 C178 96 122 96 96 110 L96 178 L82 186 Z" fill="#FACC15"/>` },
+        { name: '분홍 만두머리', svg: `<circle cx="96" cy="72" r="22" fill="#F472B6"/><circle cx="204" cy="72" r="22" fill="#F472B6"/><path d="M78 126 C78 74 112 62 150 62 C188 62 222 74 222 126 C196 102 104 102 78 126 Z" fill="#F472B6"/>` },
+        { name: '파란 웨이브', svg: `<path d="M74 140 C74 78 110 60 150 60 C190 60 226 78 226 140 C210 108 185 114 150 100 C115 114 90 108 74 140 Z" fill="#3B82F6"/>` },
+        { name: '보라 앞머리', svg: `<path d="M78 128 C78 76 112 60 150 60 C188 60 222 76 222 128 L205 104 L185 116 L165 100 L150 116 L135 100 L115 116 L95 104 Z" fill="#8B5CF6"/>` },
+        { name: '새싹 머리', svg: `<path d="M150 75 Q150 50 132 45 Q138 66 150 68 Q162 66 168 45 Q150 50 150 75 Z" fill="#22C55E"/><path d="M115 84 Q150 66 185 84" fill="none" stroke="#451A03" stroke-width="8" stroke-linecap="round"/>` }
+      ],
+
+      // 8단계: 옷
+      outfit: [
+        { name: '별 티셔츠', svg: `<path d="M88 295 C88 232 112 214 150 214 C188 214 212 232 212 295 Z" fill="#38BDF8"/><path d="M150 240 L155 254 L170 254 L158 263 L162 278 L150 269 L138 278 L142 263 L130 254 L145 254 Z" fill="#FDE047"/>` },
+        { name: '하트 원피스', svg: `<path d="M84 295 C86 232 112 214 150 214 C188 214 214 232 216 295 Z" fill="#F472B6"/><path d="M150 274 C150 274 132 262 132 252 C132 245 141 244 150 252 C159 244 168 245 168 252 C168 262 150 274 150 274 Z" fill="#FFF"/>` },
+        { name: '멜빵 바지', svg: `<path d="M88 295 C88 232 112 214 150 214 C188 214 212 232 212 295 Z" fill="#FEF08A"/><rect x="112" y="218" width="14" height="77" fill="#2563EB"/><rect x="174" y="218" width="14" height="77" fill="#2563EB"/><rect x="106" y="252" width="88" height="43" fill="#2563EB"/><circle cx="119" cy="258" r="4" fill="#FACC15"/><circle cx="181" cy="258" r="4" fill="#FACC15"/>` },
+        { name: '멋쟁이 정장', svg: `<path d="M88 295 C88 232 112 214 150 214 C188 214 212 232 212 295 Z" fill="#1E293B"/><polygon points="150,214 130,264 170,264" fill="#FFF"/>` },
+        { name: '줄무늬 티', svg: `<path d="M88 295 C88 232 112 214 150 214 C188 214 212 232 212 295 Z" fill="#FFF" stroke="#CBD5E1" stroke-width="2"/><rect x="96" y="238" width="108" height="12" fill="#FB923C"/><rect x="90" y="262" width="120" height="12" fill="#FB923C"/><rect x="88" y="284" width="124" height="11" fill="#FB923C"/>` },
+        { name: '히어로 옷', svg: `<path d="M88 295 C88 232 112 214 150 214 C188 214 212 232 212 295 Z" fill="#EF4444"/><circle cx="150" cy="258" r="18" fill="#FACC15"/><text x="150" y="265" text-anchor="middle" font-size="20" font-weight="bold" fill="#EF4444">H</text>` },
+        { name: '우주복', svg: `<path d="M86 295 C86 232 112 214 150 214 C188 214 214 232 214 295 Z" fill="#E2E8F0" stroke="#94A3B8" stroke-width="3"/><rect x="128" y="242" width="44" height="28" rx="6" fill="#334155"/><circle cx="140" cy="256" r="5" fill="#EF4444"/><circle cx="158" cy="256" r="5" fill="#22C55E"/>` },
+        { name: '초록 후드티', svg: `<path d="M88 295 C88 232 112 214 150 214 C188 214 212 232 212 295 Z" fill="#22C55E"/><line x1="138" y1="224" x2="138" y2="258" stroke="#FFF" stroke-width="4" stroke-linecap="round"/><line x1="162" y1="224" x2="162" y2="258" stroke="#FFF" stroke-width="4" stroke-linecap="round"/>` },
+        { name: '보라 스웨터', svg: `<path d="M88 295 C88 232 112 214 150 214 C188 214 212 232 212 295 Z" fill="#A855F7"/><path d="M104 256 L118 244 L132 256 L146 244 L160 256 L174 244 L188 256" fill="none" stroke="#FDE047" stroke-width="4" stroke-linecap="round"/>` },
+        { name: '무지개 티', svg: `<path d="M88 295 C88 232 112 214 150 214 C188 214 212 232 212 295 Z" fill="#FCA5A5"/><path d="M115 274 A35 35 0 0 1 185 274" fill="none" stroke="#EF4444" stroke-width="6"/><path d="M123 274 A27 27 0 0 1 177 274" fill="none" stroke="#FACC15" stroke-width="6"/><path d="M131 274 A19 19 0 0 1 169 274" fill="none" stroke="#38BDF8" stroke-width="6"/>` }
+      ],
+
+      // 9단계: 모자
+      hat: [
+        { name: '황금 왕관', svg: `<polygon points="105,78 112,38 132,60 150,30 168,60 188,38 195,78" fill="#FACC15" stroke="#CA8A04" stroke-width="3" stroke-linejoin="round"/><circle cx="150" cy="62" r="5" fill="#EF4444"/>` },
+        { name: '빨간 캡모자', svg: `<path d="M92 82 C92 42 208 42 208 82 Z" fill="#EF4444"/><rect x="82" y="74" width="146" height="12" rx="6" fill="#DC2626"/>` },
+        { name: '토끼 귀밴드', svg: `<ellipse cx="122" cy="46" rx="13" ry="32" transform="rotate(-12 122 46)" fill="#FFF" stroke="#CBD5E1" stroke-width="3"/><ellipse cx="122" cy="48" rx="6" ry="20" transform="rotate(-12 122 48)" fill="#FDA4AF"/><ellipse cx="178" cy="46" rx="13" ry="32" transform="rotate(12 178 46)" fill="#FFF" stroke="#CBD5E1" stroke-width="3"/><ellipse cx="178" cy="48" rx="6" ry="20" transform="rotate(12 178 48)" fill="#FDA4AF"/>` },
+        { name: '분홍 리본', svg: `<polygon points="150,66 112,44 112,84" fill="#F472B6" stroke="#DB2777" stroke-width="2.5"/><polygon points="150,66 188,44 188,84" fill="#F472B6" stroke="#DB2777" stroke-width="2.5"/><circle cx="150" cy="66" r="10" fill="#EC4899"/>` },
+        { name: '마법사 모자', svg: `<polygon points="150,16 100,80 200,80" fill="#4F46E5"/><ellipse cx="150" cy="80" rx="68" ry="12" fill="#4338CA"/><path d="M150 42 L153 50 L161 50 L155 55 L157 63 L150 58 L143 63 L145 55 L139 50 L147 50 Z" fill="#FDE047"/>` },
+        { name: '고양이 귀밴드', svg: `<polygon points="94,84 106,40 134,72" fill="#334155"/><polygon points="102,78 109,52 126,72" fill="#FDA4AF"/><polygon points="206,84 194,40 166,72" fill="#334155"/><polygon points="198,78 191,52 174,72" fill="#FDA4AF"/>` },
+        { name: '생일 고깔', svg: `<polygon points="150,18 116,78 184,78" fill="#38BDF8" stroke="#0284C7" stroke-width="2.5"/><circle cx="150" cy="18" r="8" fill="#FACC15"/><circle cx="142" cy="52" r="4" fill="#F472B6"/><circle cx="160" cy="64" r="4" fill="#FDE047"/>` },
+        { name: '꽃 화관', svg: `<g><circle cx="106" cy="74" r="10" fill="#FB7185"/><circle cx="128" cy="66" r="10" fill="#FACC15"/><circle cx="150" cy="63" r="11" fill="#A78BFA"/><circle cx="172" cy="66" r="10" fill="#38BDF8"/><circle cx="194" cy="74" r="10" fill="#4ADE80"/></g>` },
+        { name: '초록 베레모', svg: `<ellipse cx="150" cy="64" rx="58" ry="22" fill="#10B981"/><rect x="146" y="36" width="8" height="12" rx="4" fill="#047857"/>` },
+        { name: '천사 링', svg: `<ellipse cx="150" cy="38" rx="44" ry="11" fill="none" stroke="#FACC15" stroke-width="6"/>` }
+      ],
+
+      // 10단계: 액세서리 (안경, 목장식, 손 소품 통합 10종)
+      accessory: [
+        { name: '동글 안경', viewBox: '75 96 150 75', svg: `<circle cx="118" cy="134" r="22" fill="rgba(255,255,255,0.25)" stroke="#1E293B" stroke-width="4"/><circle cx="182" cy="134" r="22" fill="rgba(255,255,255,0.25)" stroke="#1E293B" stroke-width="4"/><line x1="140" y1="134" x2="160" y2="134" stroke="#1E293B" stroke-width="4"/>` },
+        { name: '별 선글라스', viewBox: '75 96 150 75', svg: `<polygon points="118,110 125,125 142,127 129,138 133,154 118,146 103,154 107,138 94,127 111,125" fill="#1E293B" stroke="#FACC15" stroke-width="3"/><polygon points="182,110 189,125 206,127 193,138 197,154 182,146 167,154 171,138 158,127 175,125" fill="#1E293B" stroke="#FACC15" stroke-width="3"/><line x1="140" y1="128" x2="160" y2="128" stroke="#FACC15" stroke-width="4"/>` },
+        { name: '하트 안경', viewBox: '75 96 150 75', svg: `<path d="M118 154 C118 154 94 140 94 126 C94 116 106 114 118 124 C130 114 142 116 142 126 C142 140 118 154 118 154 Z" fill="rgba(244,114,182,0.25)" stroke="#EC4899" stroke-width="4"/><path d="M182 154 C182 154 158 140 158 126 C158 116 170 114 182 124 C194 114 206 116 206 126 C206 140 182 154 182 154 Z" fill="rgba(244,114,182,0.25)" stroke="#EC4899" stroke-width="4"/><line x1="142" y1="128" x2="158" y2="128" stroke="#EC4899" stroke-width="4"/>` },
+        { name: '빨간 리본넥타이', viewBox: '110 202 80 50', svg: `<polygon points="150,224 126,212 126,236" fill="#EF4444"/><polygon points="150,224 174,212 174,236" fill="#EF4444"/><circle cx="150" cy="224" r="6" fill="#B91C1C"/>` },
+        { name: '노란 스카프', viewBox: '105 204 90 70', svg: `<rect x="118" y="212" width="64" height="18" rx="9" fill="#FACC15" stroke="#CA8A04" stroke-width="2"/><path d="M162 224 L174 264 L154 260 Z" fill="#EAB308"/>` },
+        { name: '진주 목걸이', viewBox: '110 206 80 46', svg: `<g fill="#FFF" stroke="#CBD5E1" stroke-width="1.5"><circle cx="122" cy="222" r="5"/><circle cx="131" cy="228" r="5"/><circle cx="140" cy="232" r="5"/><circle cx="150" cy="234" r="6"/><circle cx="160" cy="232" r="5"/><circle cx="169" cy="228" r="5"/><circle cx="178" cy="222" r="5"/></g>` },
+        { name: '별 마법봉', viewBox: '216 168 74 120', svg: `<line x1="236" y1="280" x2="254" y2="200" stroke="#F472B6" stroke-width="7" stroke-linecap="round"/><path d="M254 176 L260 192 L277 192 L263 202 L268 218 L254 208 L240 218 L245 202 L231 192 L248 192 Z" fill="#FACC15" stroke="#CA8A04" stroke-width="2"/>` },
+        { name: '하트 풍선', viewBox: '214 156 76 126', svg: `<path d="M244 276 Q256 244 252 216" fill="none" stroke="#64748B" stroke-width="2.5"/><path d="M252 220 C252 220 226 202 226 184 C226 172 238 170 252 182 C266 170 278 172 278 184 C278 202 252 220 252 220 Z" fill="#F43F5E" stroke="#BE123C" stroke-width="2"/>` },
+        { name: '아이스크림', viewBox: '220 194 64 90', svg: `<polygon points="236,232 266,232 251,274" fill="#F59E0B"/><circle cx="251" cy="222" r="18" fill="#F472B6"/><circle cx="251" cy="204" r="6" fill="#EF4444"/>` },
+        { name: '작은 꽃다발', viewBox: '218 192 68 92', svg: `<polygon points="236,234 268,234 252,276" fill="#FEF08A" stroke="#CA8A04" stroke-width="2"/><circle cx="242" cy="224" r="10" fill="#FB7185"/><circle cx="262" cy="224" r="10" fill="#38BDF8"/><circle cx="252" cy="212" r="11" fill="#A78BFA"/><circle cx="252" cy="212" r="4" fill="#FDE047"/>` }
+      ],
+
+      // 11단계: 꾸미기 스티커
+      sticker: [
+        { name: '반짝이', svg: `<path d="M40 46 L44 56 L54 60 L44 64 L40 74 L36 64 L26 60 L36 56 Z" fill="#FACC15"/><path d="M260 52 L263 60 L271 63 L263 66 L260 74 L257 66 L249 63 L257 60 Z" fill="#FDE047"/><circle cx="256" cy="116" r="5" fill="#FACC15"/>` },
+        { name: '하트', svg: `<path d="M44 68 C44 68 28 58 28 48 C28 42 36 40 44 48 C52 40 60 42 60 48 C60 58 44 68 44 68 Z" fill="#F43F5E"/><path d="M256 76 C256 76 244 68 244 60 C244 55 250 54 256 60 C262 54 268 55 268 60 C268 68 256 76 256 76 Z" fill="#FB7185"/>` },
+        { name: '무지개', svg: `<path d="M24 72 A26 26 0 0 1 76 72" fill="none" stroke="#EF4444" stroke-width="5"/><path d="M30 72 A20 20 0 0 1 70 72" fill="none" stroke="#FACC15" stroke-width="5"/><path d="M36 72 A14 14 0 0 1 64 72" fill="none" stroke="#38BDF8" stroke-width="5"/>` },
+        { name: '음표', svg: `<g fill="#6366F1"><circle cx="38" cy="72" r="7"/><rect x="43" y="42" width="4" height="30"/><path d="M43 42 L58 48 L58 55 L43 49 Z"/></g><g fill="#EC4899"><circle cx="254" cy="78" r="7"/><rect x="259" y="48" width="4" height="30"/><path d="M259 48 L274 54 L274 61 L259 55 Z"/></g>` },
+        { name: '별', svg: `<polygon points="46,38 51,51 65,51 54,59 58,72 46,64 34,72 38,59 27,51 41,51" fill="#FACC15" stroke="#EAB308" stroke-width="2"/><polygon points="256,48 260,58 270,58 262,64 265,74 256,68 247,74 250,64 242,58 252,58" fill="#38BDF8"/>` },
+        { name: '꽃', svg: `<circle cx="42" cy="56" r="10" fill="#F472B6"/><circle cx="42" cy="56" r="4" fill="#FEF08A"/><circle cx="258" cy="64" r="10" fill="#A78BFA"/><circle cx="258" cy="64" r="4" fill="#FEF08A"/><circle cx="44" cy="148" r="7" fill="#FB7185"/>` },
+        { name: '나비', svg: `<ellipse cx="38" cy="56" rx="10" ry="14" transform="rotate(-25 38 56)" fill="#38BDF8"/><ellipse cx="54" cy="56" rx="10" ry="14" transform="rotate(25 54 56)" fill="#38BDF8"/><rect x="44" y="48" width="4" height="18" rx="2" fill="#0369A1"/>` },
+        { name: '구름', svg: `<g fill="#FFF" stroke="#7DD3FC" stroke-width="2"><circle cx="34" cy="62" r="12"/><circle cx="58" cy="62" r="12"/><circle cx="46" cy="54" r="14"/></g><g fill="#FFF" stroke="#7DD3FC" stroke-width="2"><circle cx="244" cy="68" r="10"/><circle cx="264" cy="68" r="10"/><circle cx="254" cy="60" r="12"/></g>` },
+        { name: '왕관', svg: `<polygon points="28,68 32,48 42,58 50,44 58,58 68,48 72,68" fill="#FACC15" stroke="#CA8A04" stroke-width="2"/>` },
+        { name: '리본', svg: `<polygon points="48,58 30,46 30,70" fill="#F472B6"/><polygon points="48,58 66,46 66,70" fill="#F472B6"/><circle cx="48" cy="58" r="6" fill="#DB2777"/><polygon points="254,64 238,54 238,74" fill="#A855F7"/><polygon points="254,64 270,54 270,74" fill="#A855F7"/><circle cx="254" cy="64" r="5" fill="#7E22CE"/>` }
+      ],
+
+      // 12단계: 배경
+      bg: [
+        { name: '파스텔 하늘', svg: `<rect width="300" height="300" rx="24" fill="#BAE6FD"/><circle cx="50" cy="50" r="22" fill="#FDE047"/><ellipse cx="230" cy="58" rx="32" ry="15" fill="#FFF"/>` },
+        { name: '벚꽃', svg: `<rect width="300" height="300" rx="24" fill="#FCE7F3"/><circle cx="46" cy="48" r="12" fill="#F9A8D4"/><circle cx="250" cy="56" r="10" fill="#F472B6"/><circle cx="62" cy="116" r="8" fill="#F9A8D4"/><circle cx="236" cy="126" r="9" fill="#FBCFE8"/>` },
+        { name: '우주', svg: `<rect width="300" height="300" rx="24" fill="#1E1B4B"/><circle cx="54" cy="58" r="18" fill="#F472B6"/><ellipse cx="54" cy="58" rx="32" ry="7" transform="rotate(-20 54 58)" fill="none" stroke="#FDE047" stroke-width="3"/><circle cx="250" cy="56" r="4" fill="#FFF"/><circle cx="230" cy="96" r="3" fill="#FDE047"/>` },
+        { name: '무지개', svg: `<rect width="300" height="300" rx="24" fill="#E0F2FE"/><path d="M20 220 A130 130 0 0 1 280 220" fill="none" stroke="#F87171" stroke-width="14"/><path d="M34 220 A116 116 0 0 1 266 220" fill="none" stroke="#FACC15" stroke-width="14"/><path d="M48 220 A102 102 0 0 1 252 220" fill="none" stroke="#4ADE80" stroke-width="14"/><ellipse cx="150" cy="295" rx="180" ry="58" fill="#86EFAC"/>` },
+        { name: '초원', svg: `<rect width="300" height="300" rx="24" fill="#DCFCE7"/><polygon points="36,240 60,150 84,240" fill="#22C55E"/><polygon points="216,240 242,140 268,240" fill="#16A34A"/><ellipse cx="150" cy="296" rx="180" ry="54" fill="#86EFAC"/>` },
+        { name: '바다', svg: `<rect width="300" height="300" rx="24" fill="#0EA5E9"/><circle cx="46" cy="70" r="10" fill="#FFF" opacity="0.35"/><circle cx="250" cy="80" r="12" fill="#FFF" opacity="0.35"/><path d="M0 240 Q75 220 150 240 T300 240 L300 300 L0 300 Z" fill="#0284C7"/>` },
+        { name: '노을', svg: `<rect width="300" height="300" rx="24" fill="#FED7AA"/><circle cx="150" cy="150" r="110" fill="#FDBA74" opacity="0.55"/><circle cx="52" cy="52" r="18" fill="#FB923C" opacity="0.6"/>` },
+        { name: '별밤', svg: `<rect width="300" height="300" rx="24" fill="#0F172A"/><circle cx="244" cy="54" r="20" fill="#FEF08A"/><circle cx="252" cy="48" r="18" fill="#0F172A"/><circle cx="48" cy="56" r="4" fill="#FDE047"/><circle cx="80" cy="110" r="3" fill="#FFF"/><circle cx="260" cy="130" r="4" fill="#FDE047"/>` },
+        { name: '도트', svg: `<rect width="300" height="300" rx="24" fill="#FEF9C3"/><circle cx="44" cy="48" r="14" fill="#FDE047"/><circle cx="254" cy="48" r="14" fill="#FDE047"/><circle cx="44" cy="252" r="14" fill="#FDE047"/><circle cx="254" cy="252" r="14" fill="#FDE047"/>` },
+        { name: '체크', svg: `<rect width="300" height="300" rx="24" fill="#CCFBF1"/><rect x="0" y="50" width="300" height="24" fill="#99F6E4" opacity="0.7"/><rect x="0" y="150" width="300" height="24" fill="#99F6E4" opacity="0.7"/><rect x="50" y="0" width="24" height="300" fill="#99F6E4" opacity="0.7"/><rect x="226" y="0" width="24" height="300" fill="#99F6E4" opacity="0.7"/>` }
+      ]
+    };
+
+    /* =====================================================================
+       4. 게임 상태 관리
+       ===================================================================== */
+    let gameState = {};
+    let singleClickTimer = null;
+    let quizGuardTimer = null;
+    let lastTapInfo = { word: null, time: 0 };
+
+    function resetGameState(studentName) {
+      gameState = {
+        studentName: studentName || '멋진 친구',
+        currentStep: 0,
+        score: 0,
+        dblClickSuccess: 0,
+        dragDropSuccess: 0,
+        stepResults: [],
+        selectedParts: {
+          bg: null, sticker: null, outfit: null, face: null,
+          blush: null, eyes: null, brows: null, nose: null,
+          mouth: null, hair: null, hat: null, accessory: null
+        },
+        currentStepEquipped: false,
+        quizLocked: false,
+        quizInputLocked: false,
+        isTransitioning: false
+      };
+    }
+
+    /* =====================================================================
+       5. 화면 전환
+       ===================================================================== */
+    function showScreen(id) {
+      ['screen-start', 'screen-quiz', 'screen-customize', 'screen-result'].forEach(s => {
+        const el = document.getElementById(s);
+        if (s === id) {
+          el.classList.remove('hidden');
+          if (s === 'screen-quiz') el.classList.add('flex');
+        } else {
+          el.classList.add('hidden');
+          el.classList.remove('flex');
+        }
+      });
+
+      const progressEl = document.getElementById('header-progress');
+      if (id === 'screen-quiz' || id === 'screen-customize') {
+        progressEl.classList.remove('hidden');
+        updateHeaderProgress();
+      } else {
+        progressEl.classList.add('hidden');
+      }
+    }
+
+    function updateHeaderProgress() {
+      const idx = Math.min(gameState.currentStep, QUESTIONS.length - 1);
+      const q = QUESTIONS[idx];
+      document.getElementById('progress-label').textContent = `문제 ${idx + 1} / ${QUESTIONS.length}`;
+      document.getElementById('header-part-guide').textContent = `맞히면 [${q.stepName}]을(를) 꾸밀 수 있어요!`;
+      document.getElementById('score-label').textContent = `맞힌 개수: ${gameState.score}개`;
+      document.getElementById('progress-bar').style.width = `${((idx + 1) / QUESTIONS.length) * 100}%`;
+    }
+
+    function startGame() {
+      const inputName = document.getElementById('student-name').value.trim();
+      resetGameState(inputName);
+      renderQuizStep();
+      showScreen('screen-quiz');
+
+      // 오디오 초기화가 화면 전환을 막지 않도록 논블로킹으로 실행
+      setTimeout(() => {
+        try {
+          getAudioCtx();
+          playSoundCorrect();
+        } catch (e) {}
+      }, 0);
+    }
+
+    function restartGame() {
+      showScreen('screen-start');
+    }
+
+    /* =====================================================================
+       6. 퀴즈 화면 렌더링 (6x4 대칭 그리드, 16개 보기 단어) & 더블 클릭 판정
+       ===================================================================== */
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    const CARD_COLORS = [
+      'bg-pink-50 border-pink-200 hover:bg-pink-100 text-pink-800',
+      'bg-sky-50 border-sky-200 hover:bg-sky-100 text-sky-800',
+      'bg-amber-50 border-amber-200 hover:bg-amber-100 text-amber-800',
+      'bg-emerald-50 border-emerald-200 hover:bg-emerald-100 text-emerald-800',
+      'bg-purple-50 border-purple-200 hover:bg-purple-100 text-purple-800',
+      'bg-orange-50 border-orange-200 hover:bg-orange-100 text-orange-800'
+    ];
+
+    function renderQuizStep() {
+      gameState.quizLocked = false;
+      gameState.isTransitioning = false;
+      // 퀴즈 화면 진입 직후 400ms 입력 보호 가드 (이전 버튼 더블 클릭 잔여 입력 차단)
+      gameState.quizInputLocked = true;
+      clearTimeout(quizGuardTimer);
+      quizGuardTimer = setTimeout(() => {
+        gameState.quizInputLocked = false;
+      }, 400);
+
+      hideQuizToast();
+      updateHeaderProgress();
+
+      const q = QUESTIONS[gameState.currentStep];
+      const shuffledWords = shuffleArray(ALL_WORDS); // 16개 무작위 배치
+      const grid = document.getElementById('quiz-grid');
+      grid.innerHTML = '';
+
+      // 중앙 4x2 문제 카드
+      const centerBox = document.createElement('div');
+      centerBox.className = 'quiz-center-box bg-white rounded-3xl border-4 border-indigo-300 shadow-xl p-4 sm:p-6 flex flex-col items-center justify-center text-center animate-pop';
+      centerBox.innerHTML = `
+        <div class="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-indigo-100 text-indigo-700 font-display text-sm sm:text-base mb-2.5">
+          <span>문제 ${gameState.currentStep + 1} / ${QUESTIONS.length}</span>
+          <span>•</span>
+          <span>맞히면 [${q.stepName}] 꾸미기!</span>
+        </div>
+        <h2 class="font-display text-xl sm:text-3xl text-slate-800 leading-snug mb-3 break-keep">
+          ${q.question}
+        </h2>
+        <div class="text-xs sm:text-sm font-bold text-pink-600 bg-pink-50 px-4 py-1.5 rounded-full border border-pink-200">
+          👆👆 정답 단어를 빠르게 두 번 '따닥!' 더블 클릭해요!
+        </div>
+      `;
+      grid.appendChild(centerBox);
+
+      // 둘레 16개 보기 단어 카드
+      shuffledWords.forEach((item, idx) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        const colorCls = CARD_COLORS[idx % CARD_COLORS.length];
+        card.className = `word-card ${colorCls} rounded-2xl border-2 p-2 flex flex-col items-center justify-center shadow-sm min-h-[68px]`;
+        card.innerHTML = `
+          <span class="text-2xl sm:text-3xl mb-0.5 pointer-events-none">${item.emoji}</span>
+          <span class="font-display text-sm sm:text-lg pointer-events-none leading-tight">${item.word}</span>
+        `;
+
+        // 마우스 더블 클릭
+        card.addEventListener('dblclick', (e) => {
+          e.preventDefault();
+          if (gameState.quizLocked || gameState.quizInputLocked) return;
+          clearTimeout(singleClickTimer);
+          lastTapInfo = { word: null, time: 0 };
+          handleWordDoubleClick(item.word);
+        });
+
+        // 단일 클릭 차단 경고 + 터치 더블 탭 지원
+        card.addEventListener('click', () => {
+          if (gameState.quizLocked || gameState.quizInputLocked) return;
+          const now = Date.now();
+          if (lastTapInfo.word === item.word && (now - lastTapInfo.time) < 380) {
+            clearTimeout(singleClickTimer);
+            lastTapInfo = { word: null, time: 0 };
+            handleWordDoubleClick(item.word);
+            return;
+          }
+          lastTapInfo = { word: item.word, time: now };
+          clearTimeout(singleClickTimer);
+          singleClickTimer = setTimeout(() => {
+            if (!gameState.quizLocked && !gameState.quizInputLocked) {
+              triggerSingleClickWarning(card);
+            }
+          }, 300);
+        });
+
+        grid.appendChild(card);
+      });
+    }
+
+    function triggerSingleClickWarning(card) {
+      playSoundHint();
+      card.classList.remove('animate-shake');
+      void card.offsetWidth;
+      card.classList.add('animate-shake');
+
+      const toast = document.getElementById('quiz-toast');
+      toast.classList.remove('hidden', 'animate-pop');
+      void toast.offsetWidth;
+      toast.classList.add('animate-pop');
+    }
+
+    function hideQuizToast() {
+      document.getElementById('quiz-toast').classList.add('hidden');
+    }
+
+    function handleWordDoubleClick(selectedWord) {
+      gameState.quizLocked = true;
+      hideQuizToast();
+      const q = QUESTIONS[gameState.currentStep];
+
+      if (selectedWord === q.answer) {
+        gameState.score += 1;
+        gameState.dblClickSuccess += 1;
+        gameState.stepResults.push(true);
+        playSoundCorrect();
+        spawnConfetti();
+
+        showFeedbackModal({
+          emoji: '🎉',
+          title: '딩동댕! 정답이에요!',
+          desc: `최고예요! [${q.answer}]을(를) 멋지게 더블 클릭했어요! 이제 [${q.stepName}]을(를) 꾸며볼까요?`,
+          btnText: `[${q.stepName}] 꾸미러 가기 🎨`,
+          btnColor: 'bg-gradient-to-r from-pink-500 to-purple-500 hover:from-pink-600 hover:to-purple-600',
+          onConfirm: () => openCustomizeScreen()
+        });
+      } else {
+        gameState.stepResults.push(false);
+        playSoundWrong();
+
+        showFeedbackModal({
+          emoji: '😊',
+          title: '아쉬워요!',
+          desc: `정답은 [${q.answer}]였어요. 이번 [${q.stepName}] 단계는 건너뛰고 다음 문제에 도전해 봐요!`,
+          btnText: gameState.currentStep < QUESTIONS.length - 1 ? '다음 문제로 가기 ▶' : '결과 보러 가기 🏆',
+          btnColor: 'bg-indigo-500 hover:bg-indigo-600',
+          onConfirm: () => goToNextStep()
+        });
+      }
+    }
+
+    function showFeedbackModal({ emoji, title, desc, btnText, btnColor, onConfirm }) {
+      const modal = document.getElementById('feedback-modal');
+      document.getElementById('feedback-emoji').textContent = emoji;
+      document.getElementById('feedback-title').textContent = title;
+      document.getElementById('feedback-desc').textContent = desc;
+      const btn = document.getElementById('feedback-btn');
+      btn.textContent = btnText;
+      btn.className = `font-display text-xl px-8 py-3 rounded-full text-white shadow-md transition ${btnColor}`;
+      let modalClicked = false;
+      btn.onclick = () => {
+        if (modalClicked) return;
+        modalClicked = true;
+        modal.classList.add('hidden');
+        onConfirm();
+      };
+      modal.classList.remove('hidden');
+    }
+
+    function goToNextStep() {
+      if (gameState.currentStep < QUESTIONS.length - 1) {
+        gameState.currentStep += 1;
+        renderQuizStep();
+        showScreen('screen-quiz');
+      } else {
+        showResultScreen();
+      }
+    }
+
+    /* =====================================================================
+       7. 캐릭터 SVG 조합 렌더링 (1단계 얼굴형 틀려도 기본 둥근 실루엣 유지)
+       ===================================================================== */
+    function buildCharacterSVGContent(p) {
+      const bgSvg = p.bg !== null ? PARTS_DATA.bg[p.bg].svg : `<rect width="300" height="300" rx="24" fill="#FFF7ED"/>`;
+      const stickerSvg = p.sticker !== null ? PARTS_DATA.sticker[p.sticker].svg : '';
+      const outfitSvg = p.outfit !== null
+        ? PARTS_DATA.outfit[p.outfit].svg
+        : `<path d="M88 295 C88 232 112 214 150 214 C188 214 212 232 212 295 Z" fill="#CBD5E1"/>`;
+      const faceSvg = p.face !== null
+        ? PARTS_DATA.face[p.face].svg
+        : `<circle cx="76" cy="144" r="14" fill="#FFE8D6" stroke="#E2E8F0" stroke-width="2"/><circle cx="224" cy="144" r="14" fill="#FFE8D6" stroke="#E2E8F0" stroke-width="2"/><circle cx="150" cy="144" r="70" fill="#FFE8D6" stroke="#E2E8F0" stroke-width="2.5"/>`;
+      const blushSvg = p.blush !== null ? PARTS_DATA.blush[p.blush].svg : '';
+      const eyesSvg = p.eyes !== null ? PARTS_DATA.eyes[p.eyes].svg : `<circle cx="118" cy="134" r="4" fill="#CBD5E1"/><circle cx="182" cy="134" r="4" fill="#CBD5E1"/>`;
+      const browsSvg = p.brows !== null ? PARTS_DATA.brows[p.brows].svg : '';
+      const noseSvg = p.nose !== null ? PARTS_DATA.nose[p.nose].svg : '';
+      const mouthSvg = p.mouth !== null ? PARTS_DATA.mouth[p.mouth].svg : `<path d="M140 176 Q150 180 160 176" fill="none" stroke="#CBD5E1" stroke-width="3" stroke-linecap="round"/>`;
+      const hairSvg = p.hair !== null ? PARTS_DATA.hair[p.hair].svg : '';
+      const hatSvg = p.hat !== null ? PARTS_DATA.hat[p.hat].svg : '';
+      const accessorySvg = p.accessory !== null ? PARTS_DATA.accessory[p.accessory].svg : '';
+
+      return `
+        ${bgSvg}
+        ${stickerSvg}
+        ${outfitSvg}
+        <rect x="136" y="198" width="28" height="24" rx="10" fill="#FDE1C8"/>
+        ${faceSvg}
+        ${blushSvg}
+        ${eyesSvg}
+        ${browsSvg}
+        ${noseSvg}
+        ${mouthSvg}
+        ${hairSvg}
+        ${hatSvg}
+        ${accessorySvg}
+      `;
+    }
+
+    function renderCharacter(svgId, sparkle = false) {
+      const svgEl = document.getElementById(svgId);
+      svgEl.innerHTML = buildCharacterSVGContent(gameState.selectedParts);
+      if (sparkle) {
+        svgEl.classList.remove('animate-sparkle');
+        void svgEl.offsetWidth;
+        svgEl.classList.add('animate-sparkle');
+      }
+    }
+
+    /* =====================================================================
+       8. 캐릭터 꾸미기 화면 & Pointer Events 드래그 앤 드롭
+       ===================================================================== */
+    function openCustomizeScreen() {
+      const q = QUESTIONS[gameState.currentStep];
+      gameState.currentStepEquipped = false;
+
+      document.getElementById('custom-step-badge').textContent = `${gameState.currentStep + 1}단계 / ${QUESTIONS.length}단계 꾸미기`;
+      document.getElementById('custom-title').textContent = `딩동댕! 이제 [${q.stepName}]을(를) 꾸며볼까요?`;
+      document.getElementById('custom-hint-toast').innerHTML = `🖐️ 마음에 드는 모양을 <strong>꾹 눌러서</strong> 캐릭터 위로 끌어다 놓아보세요!`;
+      document.getElementById('custom-hint-toast').className = 'px-3.5 py-2 rounded-2xl bg-sky-100 text-sky-800 font-bold text-xs sm:text-sm border border-sky-200 transition';
+
+      const doneBtn = document.getElementById('btn-custom-done');
+      doneBtn.disabled = true;
+      doneBtn.textContent = '모양을 먼저 끌어다 놓으세요!';
+      doneBtn.className = 'mt-3 w-full max-w-[310px] font-display text-lg sm:text-xl py-3 px-5 rounded-2xl bg-slate-300 text-slate-500 cursor-not-allowed transition shadow';
+
+      renderCharacter('character-svg');
+      renderPartsPalette(q.partKey);
+      showScreen('screen-customize');
+    }
+
+    function renderPartsPalette(partKey) {
+      const palette = document.getElementById('parts-palette');
+      palette.innerHTML = '';
+      const items = PARTS_DATA[partKey];
+
+      const defaultViewBox = {
+        face: '50 30 200 200',
+        eyes: '85 102 130 65',
+        brows: '85 88 130 50',
+        nose: '120 128 60 50',
+        mouth: '115 152 70 50',
+        blush: '70 132 160 55',
+        hair: '55 40 190 165',
+        outfit: '70 205 160 95',
+        hat: '70 10 160 95',
+        accessory: '0 0 300 300',
+        sticker: '0 0 300 180',
+        bg: '0 0 300 300'
+      }[partKey] || '0 0 300 300';
+
+      items.forEach((item, idx) => {
+        const vb = item.viewBox || defaultViewBox;
+        const card = document.createElement('div');
+        card.className = 'part-card cursor-grab active:cursor-grabbing bg-purple-50/70 hover:bg-purple-100 border-2 border-purple-200 rounded-2xl p-2 flex flex-col items-center justify-center transition shadow-sm touch-none';
+        card.dataset.partKey = partKey;
+        card.dataset.partIndex = idx;
+
+        card.innerHTML = `
+          <div class="w-14 h-14 sm:w-16 sm:h-16 bg-white rounded-xl border border-purple-100 flex items-center justify-center p-1 mb-1 pointer-events-none">
+            <svg viewBox="${vb}" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">${item.svg}</svg>
+          </div>
+          <span class="font-display text-xs sm:text-sm text-slate-700 pointer-events-none text-center leading-tight">${item.name}</span>
+        `;
+
+        card.addEventListener('pointerdown', (e) => startDragPart(e, partKey, idx, vb, item.svg));
+        palette.appendChild(card);
+      });
+    }
+
+    let dragState = null;
+
+    function startDragPart(e, partKey, partIndex, viewBox, svgHtml) {
+      e.preventDefault();
+      const ghost = document.getElementById('drag-ghost');
+      ghost.innerHTML = `<svg viewBox="${viewBox}" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">${svgHtml}</svg>`;
+
+      dragState = {
+        partKey,
+        partIndex,
+        startX: e.clientX,
+        startY: e.clientY,
+        moved: false
+      };
+
+      ghost.style.left = `${e.clientX}px`;
+      ghost.style.top = `${e.clientY}px`;
+      ghost.classList.remove('hidden');
+
+      window.addEventListener('pointermove', onDragMove);
+      window.addEventListener('pointerup', onDragEnd);
+      window.addEventListener('pointercancel', onDragEnd);
+    }
+
+    function onDragMove(e) {
+      if (!dragState) return;
+      if (Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY) > 10) {
+        dragState.moved = true;
+      }
+
+      const ghost = document.getElementById('drag-ghost');
+      ghost.style.left = `${e.clientX}px`;
+      ghost.style.top = `${e.clientY}px`;
+
+      const dropZone = document.getElementById('character-drop-zone');
+      const rect = dropZone.getBoundingClientRect();
+      const isOver = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
+      dropZone.classList.toggle('drop-zone-active', isOver);
+    }
+
+    function onDragEnd(e) {
+      if (!dragState) return;
+      window.removeEventListener('pointermove', onDragMove);
+      window.removeEventListener('pointerup', onDragEnd);
+      window.removeEventListener('pointercancel', onDragEnd);
+
+      document.getElementById('drag-ghost').classList.add('hidden');
+      const dropZone = document.getElementById('character-drop-zone');
+      dropZone.classList.remove('drop-zone-active');
+
+      const rect = dropZone.getBoundingClientRect();
+      const isOver = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
+
+      if (isOver && dragState.moved) {
+        equipPart(dragState.partKey, dragState.partIndex);
+      } else {
+        playSoundHint();
+        const hint = document.getElementById('custom-hint-toast');
+        hint.innerHTML = `⚠️ <strong>꾹 눌러서</strong> 캐릭터 위로 끌어다 놓아보세요!`;
+        hint.className = 'px-3.5 py-2 rounded-2xl bg-amber-200 text-amber-900 font-bold text-xs sm:text-sm border border-amber-400 animate-shake';
+      }
+      dragState = null;
+    }
+
+    function equipPart(partKey, partIndex) {
+      playSoundDrop();
+      gameState.selectedParts[partKey] = partIndex;
+      renderCharacter('character-svg', true);
+
+      if (!gameState.currentStepEquipped) {
+        gameState.currentStepEquipped = true;
+        gameState.dragDropSuccess += 1;
+      }
+
+      document.querySelectorAll('.part-card').forEach(el => {
+        const isSelected = Number(el.dataset.partIndex) === partIndex;
+        el.classList.toggle('ring-4', isSelected);
+        el.classList.toggle('ring-pink-400', isSelected);
+        el.classList.toggle('bg-pink-100', isSelected);
+      });
+
+      const hint = document.getElementById('custom-hint-toast');
+      hint.innerHTML = `✨ 짜잔! 정말 잘 어울려요! 다른 모양을 끌어다 바꿔볼 수도 있어요.`;
+      hint.className = 'px-3.5 py-2 rounded-2xl bg-emerald-100 text-emerald-800 font-bold text-xs sm:text-sm border border-emerald-300';
+
+      const doneBtn = document.getElementById('btn-custom-done');
+      doneBtn.disabled = false;
+      doneBtn.textContent = gameState.currentStep < QUESTIONS.length - 1
+        ? '다음 문제로! ▶'
+        : '완성! 내 캐릭터 보러 가기 🏆';
+      doneBtn.className = 'mt-3 w-full max-w-[310px] font-display text-lg sm:text-xl py-3 px-5 rounded-2xl bg-gradient-to-r from-pink-500 to-indigo-500 hover:from-pink-600 hover:to-indigo-600 text-white cursor-pointer transition shadow-lg';
+    }
+
+    function finishCustomizeStep() {
+      if (!gameState.currentStepEquipped || gameState.isTransitioning) return;
+      gameState.isTransitioning = true;
+      const doneBtn = document.getElementById('btn-custom-done');
+      doneBtn.disabled = true;
+      goToNextStep();
+    }
+
+    /* =====================================================================
+       9. 최종 결과 리포트 화면 & 고해상도 PNG 저장
+       ===================================================================== */
+    function showResultScreen() {
+      playSoundFanfare();
+      spawnConfetti();
+
+      document.getElementById('result-student-name').textContent = gameState.studentName;
+      document.getElementById('stat-score').textContent = `${gameState.score} / ${QUESTIONS.length}`;
+      document.getElementById('stat-dblclick').textContent = `${gameState.dblClickSuccess}회`;
+      document.getElementById('stat-dragdrop').textContent = `${gameState.dragDropSuccess}회`;
+
+      let badgeEmoji = '🌱', badgeTitle = '디지털 새싹!', praise = '끝까지 도전한 모습이 정말 멋져요!';
+      if (gameState.score >= 10) {
+        badgeEmoji = '👑'; badgeTitle = '디지털 마스터!';
+        praise = '우와! 키보드와 마우스를 완벽하게 다루는 최고의 디지털 마스터예요!';
+      } else if (gameState.score >= 7) {
+        badgeEmoji = '🌟'; badgeTitle = '디지털 척척박사!';
+        praise = '정말 잘했어요! 더블 클릭과 드래그 앤 드롭을 멋지게 해냈어요!';
+      }
+
+      document.getElementById('result-badge-emoji').textContent = badgeEmoji;
+      document.getElementById('result-badge-title').textContent = badgeTitle;
+      document.getElementById('result-praise-msg').textContent = praise;
+
+      renderCharacter('final-character-svg');
+
+      const stepsGrid = document.getElementById('result-steps-grid');
+      stepsGrid.innerHTML = '';
+      QUESTIONS.forEach((q, idx) => {
+        const ok = gameState.stepResults[idx];
+        const cell = document.createElement('div');
+        cell.className = `rounded-xl px-2 py-1.5 text-center border text-xs sm:text-sm font-bold ${ok ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-rose-50 border-rose-200 text-rose-500'}`;
+        cell.innerHTML = `
+          <div class="text-base">${ok ? '⭕' : '❌'}</div>
+          <div class="truncate font-display">${idx + 1}. ${q.stepName}</div>
+        `;
+        stepsGrid.appendChild(cell);
+      });
+
+      showScreen('screen-result');
+    }
+
+    function downloadCharacterPNG() {
+      const svgEl = document.getElementById('final-character-svg');
+      const serializer = new XMLSerializer();
+      const svgString = serializer.serializeToString(svgEl);
+      const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(svgBlob);
+
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 900;
+        canvas.height = 900;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, 900, 900);
+        ctx.drawImage(img, 0, 0, 900, 900);
+        URL.revokeObjectURL(url);
+
+        const pngUrl = canvas.toDataURL('image/png');
+        const link = document.createElement('a');
+        link.download = `${gameState.studentName}_디지털캐릭터.png`;
+        link.href = pngUrl;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      };
+      img.src = url;
+    }
+
+    /* =====================================================================
+       10. 축하 컨페티 효과
+       ===================================================================== */
+    function spawnConfetti() {
+      const colors = ['#F43F5E', '#FACC15', '#38BDF8', '#4ADE80', '#A855F7', '#FB923C'];
+      for (let i = 0; i < 36; i++) {
+        const el = document.createElement('div');
+        el.className = 'confetti-piece';
+        el.style.left = `${50 + (Math.random() - 0.5) * 30}vw`;
+        el.style.top = `40vh`;
+        el.style.backgroundColor = colors[i % colors.length];
+        el.style.setProperty('--tx', `${(Math.random() - 0.5) * 420}px`);
+        el.style.setProperty('--ty', `${(Math.random() - 0.8) * 380}px`);
+        el.style.setProperty('--rot', `${Math.random() * 720}deg`);
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 1300);
+      }
+    }
+  </script>
+</body>
+</html>
